@@ -967,7 +967,7 @@ async function openMessageImageModal(content, createdAt) {
   const cardW = W - (outerPad + stampPad) * 2;
   const headerH = 60;
   const bodyPadX = 46;
-  const bodyPadY = 48;
+  const bodyPadY = 44;
   const lineH = 48;
   const footerH = 72;
 
@@ -977,7 +977,7 @@ async function openMessageImageModal(content, createdAt) {
   const lines = wrapTextLines(tempCtx, content, cardW - bodyPadX * 2);
 
   const textTotalH = lines.length * lineH;
-  const bodyH = Math.max(440, textTotalH + bodyPadY * 2);
+  const bodyH = Math.max(270, textTotalH + bodyPadY * 2);
   const cardH = headerH + bodyH + footerH;
   const H = cardH + (outerPad + stampPad) * 2;
 
@@ -986,6 +986,7 @@ async function openMessageImageModal(content, createdAt) {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
+  // 1. 方眼背景
   ctx.fillStyle = '#eef3f8';
   ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = '#dde6f0';
@@ -1003,6 +1004,7 @@ async function openMessageImageModal(content, createdAt) {
     ctx.stroke();
   }
 
+  // 2. 切手台紙（点線枠）
   const sx = outerPad;
   const sy = outerPad;
   const sw = W - outerPad * 2;
@@ -1016,9 +1018,11 @@ async function openMessageImageModal(content, createdAt) {
   ctx.strokeRect(sx, sy, sw, sh);
   ctx.setLineDash([]);
 
+  // 3. カード本体
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(cardX, cardY, cardW, cardH);
 
+  // 4. ヘッダー帯
   ctx.fillStyle = '#8fa3b9';
   ctx.fillRect(cardX, cardY, cardW, headerH);
 
@@ -1032,6 +1036,7 @@ async function openMessageImageModal(content, createdAt) {
   ctx.fillText('_  □  ×', cardX + cardW - 22, cardY + headerH / 2);
   ctx.textAlign = 'left';
 
+  // 5. ドット背景
   ctx.fillStyle = '#e4ecf4';
   for (let dx = cardX + 22; dx < cardX + cardW - 14; dx += 22) {
     for (let dy = cardY + headerH + 22; dy < cardY + headerH + bodyH - 14; dy += 22) {
@@ -1039,14 +1044,24 @@ async function openMessageImageModal(content, createdAt) {
     }
   }
 
+  // 6. 本文（1行に収まる短い文は中央寄せ、2行以上は左寄せ）
   ctx.fillStyle = '#3c4654';
   ctx.font = '500 28px "Zen Maru Gothic", sans-serif';
   ctx.textBaseline = 'top';
   const textStartY = cardY + headerH + (bodyH - textTotalH) / 2;
-  lines.forEach((line, i) => {
-    ctx.fillText(line, cardX + bodyPadX, textStartY + i * lineH);
-  });
 
+  if (lines.length === 1) {
+    ctx.textAlign = 'center';
+    ctx.fillText(lines[0], cardX + cardW / 2, textStartY);
+  } else {
+    ctx.textAlign = 'left';
+    lines.forEach((line, i) => {
+      ctx.fillText(line, cardX + bodyPadX, textStartY + i * lineH);
+    });
+  }
+  ctx.textAlign = 'left';
+
+  // 7. フッター帯（自分の名前＋タグ）
   const footerY = cardY + headerH + bodyH;
   ctx.fillStyle = '#f5f8fc';
   ctx.fillRect(cardX, footerY, cardW, footerH);
@@ -1084,6 +1099,7 @@ async function openMessageImageModal(content, createdAt) {
   ctx.fillText('⋆  ⋆  ⋆', cardX + cardW - 22, footerY + footerH / 2);
   ctx.textAlign = 'left';
 
+  // 8. 内側カード枠線
   ctx.strokeStyle = '#8fa3b9';
   ctx.lineWidth = 3;
   ctx.strokeRect(cardX, cardY, cardW, cardH);
