@@ -13,6 +13,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
 
 const SAVED_NAME_KEY = 'anon_post_saved_name';
 const SAVED_TAG_KEY = 'anon_post_saved_tag';
+const TOPIC_PAGE_SIZE = 10;
 
 // DOM要素
 const statusEl = document.getElementById('status-message');
@@ -52,6 +53,8 @@ const sentList = document.getElementById('sent-list');
 const topicForm = document.getElementById('topic-form');
 const topicContentInput = document.getElementById('topic-content');
 const topicList = document.getElementById('topic-list');
+const topicPaginationEl = document.getElementById('topic-pagination');
+const topicTotalBadge = document.getElementById('topic-total-badge');
 
 const imageModal = document.getElementById('image-modal');
 const previewImg = document.getElementById('preview-img');
@@ -68,15 +71,14 @@ const chatSendForm = document.getElementById('chat-send-form');
 const chatInput = document.getElementById('chat-input');
 const endChatBtn = document.getElementById('end-chat-btn');
 const backToLobbyBtn = document.getElementById('back-to-lobby-btn');
-const partnerDmArea = document.getElementById('partner-dm-area');
-const partnerDmForm = document.getElementById('partner-dm-form');
-const partnerDmInput = document.getElementById('partner-dm-input');
+const chatEndedBanner = document.getElementById('chat-ended-banner');
 
 let authMode = 'login';
 let currentUserId = null;
 let currentProfile = { name: '', tag: '' };
 let deferredInstallPrompt = null;
 let pushPrefs = { personal: false, topic: false };
+let topicCurrentPage = 1;
 
 let serverTimeOffsetMs = 0;
 let isWaitingForMatch = false;
@@ -290,7 +292,6 @@ async function togglePushPref(kind) {
     const nextPrefs = { ...pushPrefs, [kind]: !pushPrefs[kind] };
 
     if (nextPrefs[kind]) {
-      // ONにする場合：まだ許可・購読がなければ取得
       if (Notification.permission !== 'granted') {
         const perm = await Notification.requestPermission();
         if (perm !== 'granted') {
@@ -387,7 +388,8 @@ document.getElementById('go-topic-btn').addEventListener('click', async () => {
   randomView.classList.add('hidden');
   messageHubView.classList.add('hidden');
   topicView.classList.remove('hidden');
-  await loadTopics();
+  topicCurrentPage = 1;
+  await loadTopics(1);
 });
 
 document.querySelectorAll('.back-home-btn').forEach((btn) => {
@@ -548,7 +550,7 @@ async function loadInbox() {
     const card = createMessageCard({
       metaText: formatDate(item.created_at),
       bodyText: item.content,
-      onSaveImage: () => openMessageImageModal(item.content, item.created_at),
+      onSaveImage: () => openMessageImageModal(item.content, item.created_at, { theme: 'blue' }),
       onDelete: async () => {
         await supabaseClient.from('inbox_messages').delete().eq('id', item.id);
         loadInbox();
@@ -645,7 +647,7 @@ function createMessageCard({ metaText, bodyText, onSaveImage, onDelete }) {
 }
 
 // --------------------------------------------------
-// 話題提供（ピンク色の匿名ボード）
+// 話題提供（ピンク色の匿名ボード・10件ずつページネーション・画像保存）
 // --------------------------------------------------
 topicForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -662,22 +664,41 @@ topicForm.addEventListener('submit', async (e) => {
 
   topicForm.reset();
   showStatus('話題を匿名で投稿しました。');
-  await loadTopics();
+  topicCurrentPage = 1;
+  await loadTopics(1);
 });
 
-async function loadTopics() {
+async function loadTopics(page = topicCurrentPage) {
+  topicCurrentPage = Math.max(1, page);
   topicList.textContent = '読み込み中...';
-  const { data, error } = await supabaseClient
+  topicPaginationEl.classList.add('hidden');
+
+  const from = (topicCurrentPage - 1) * TOPIC_PAGE_SIZE;
+  const to = from + TOPIC_PAGE_SIZE - 1;
+
+  const { data, count, error } = await supabaseClient
     .from('topics')
-    .select('id, content, created_at')
-    .order('created_at', { ascending: false });
+    .select('id, content, created_at', { count: 'exact' })
+    .order('created_at', { ascending: false })
+    .range(from, to);
 
   if (error) {
     topicList.textContent = `読み込みに失敗しました (${error.code || ''}: ${error.message})`;
+    topicTotalBadge.textContent = '';
     return;
   }
-  if (data.length === 0) {
+
+  const totalCount = count || 0;
+  topicTotalBadge.textContent = totalCount > 0 ? `(${totalCount})` : '';
+
+  if (totalCount === 0) {
     topicList.textContent = 'まだ話題はありません。最初の話題を投稿してみましょう ⋆';
+    return;
+  }
+
+  const totalPages = Math.ceil(totalCount / TOPIC_PAGE_SIZE);
+  if (topicCurrentPage > totalPages) {
+    await loadTopics(totalPages);
     return;
   }
 
@@ -686,13 +707,82 @@ async function loadTopics() {
     const card = createMessageCard({
       metaText: `匿名のお題 ｜ ${formatDate(item.created_at)}`,
       bodyText: item.content,
+      onSaveImage: () => openMessageImageModal(item.content, item.created_at, { theme: 'topic' }),
     });
     card.classList.add('topic-card');
     topicList.appendChild(card);
   });
+
+  renderTopicPagination(topicCurrentPage, totalPages);
 }
 
-document.getElementById('refresh-topics-btn').addEventListener('click', loadTopics);
+function buildPageItems(current, total) {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  if (current > 3) pages.push('...');
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  for (let p = start; p <= end; p++) {
+    pages.push(p);
+  }
+  if (current < total - 2) pages.push('...');
+  pages.push(total);
+  return pages;
+}
+
+function renderTopicPagination(current, totalPages) {
+  topicPaginationEl.textContent = '';
+  if (totalPages <= 1) {
+    // 1ページのみの時は「1」だけ見せるか隠すか：1/1が分かりやすいよう1のみ表示
+    const singleBtn = document.createElement('button');
+    singleBtn.className = 'page-btn active';
+    singleBtn.type = 'button';
+    singleBtn.textContent = '1';
+    topicPaginationEl.appendChild(singleBtn);
+    topicPaginationEl.classList.remove('hidden');
+    return;
+  }
+
+  const prevBtn = document.createElement('button');
+  prevBtn.className = 'page-btn';
+  prevBtn.type = 'button';
+  prevBtn.textContent = '←';
+  prevBtn.disabled = current <= 1;
+  prevBtn.addEventListener('click', () => loadTopics(current - 1));
+  topicPaginationEl.appendChild(prevBtn);
+
+  buildPageItems(current, totalPages).forEach((item) => {
+    if (item === '...') {
+      const span = document.createElement('span');
+      span.className = 'page-ellipsis';
+      span.textContent = '…';
+      topicPaginationEl.appendChild(span);
+    } else {
+      const btn = document.createElement('button');
+      btn.className = `page-btn${item === current ? ' active' : ''}`;
+      btn.type = 'button';
+      btn.textContent = String(item);
+      btn.addEventListener('click', () => {
+        if (item !== current) loadTopics(item);
+      });
+      topicPaginationEl.appendChild(btn);
+    }
+  });
+
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'page-btn';
+  nextBtn.type = 'button';
+  nextBtn.textContent = '→';
+  nextBtn.disabled = current >= totalPages;
+  nextBtn.addEventListener('click', () => loadTopics(current + 1));
+  topicPaginationEl.appendChild(nextBtn);
+
+  topicPaginationEl.classList.remove('hidden');
+}
+
+document.getElementById('refresh-topics-btn').addEventListener('click', () => loadTopics(topicCurrentPage));
 
 // --------------------------------------------------
 // ランダムチャット機能
@@ -868,12 +958,12 @@ function updateRoomUIState(room) {
     endChatBtn.classList.add('hidden');
     backToLobbyBtn.classList.remove('hidden');
     chatSendForm.classList.add('hidden');
-    partnerDmArea.classList.remove('hidden');
+    chatEndedBanner.classList.remove('hidden');
   } else {
     endChatBtn.classList.remove('hidden');
     backToLobbyBtn.classList.add('hidden');
     chatSendForm.classList.remove('hidden');
-    partnerDmArea.classList.add('hidden');
+    chatEndedBanner.classList.add('hidden');
 
     const tick = async () => {
       const diffSec = Math.max(0, Math.floor((expiresMs - getServerNowMs()) / 1000));
@@ -961,7 +1051,7 @@ chatSendForm.addEventListener('submit', async (e) => {
 
 endChatBtn.addEventListener('click', async () => {
   if (!activeRoom) return;
-  if (!confirm('チャットを終了しますか？（終了後も履歴の閲覧と、相手への匿名メッセージ送信ができます）')) {
+  if (!confirm('チャットを終了しますか？（終了後も会話履歴は閲覧できます）')) {
     return;
   }
   const { error } = await supabaseClient.rpc('end_random_room', { p_room_id: activeRoom.id });
@@ -976,28 +1066,6 @@ endChatBtn.addEventListener('click', async () => {
 backToLobbyBtn.addEventListener('click', async () => {
   showLobby();
   await loadRandomHistory();
-});
-
-partnerDmForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  clearStatus();
-  if (!activeRoom) return;
-
-  const text = partnerDmInput.value.trim();
-  if (!text) return;
-
-  const { error } = await supabaseClient.rpc('send_message_to_chat_partner', {
-    p_room_id: activeRoom.id,
-    p_content: text,
-  });
-
-  if (error) {
-    showStatus(`送信エラー: ${error.message}`, 'error');
-    return;
-  }
-
-  partnerDmForm.reset();
-  showStatus('チャット相手に匿名メッセージを送信しました。');
 });
 
 async function loadRandomHistory() {
@@ -1033,7 +1101,7 @@ async function loadRandomHistory() {
     const openBtn = document.createElement('button');
     openBtn.className = 'save-btn';
     openBtn.type = 'button';
-    openBtn.textContent = 'ログを開く / メッセージを送る';
+    openBtn.textContent = 'ログを開く';
     openBtn.addEventListener('click', () => enterRoom(room));
 
     meta.appendChild(metaSpan);
@@ -1046,7 +1114,7 @@ async function loadRandomHistory() {
 document.getElementById('refresh-rooms-btn').addEventListener('click', loadRandomHistory);
 
 // --------------------------------------------------
-// 届いたメッセージをマシュマロ比率の切手PNGとして生成
+// 届いたメッセージ／話題提供をマシュマロ比率の切手PNGとして生成
 // --------------------------------------------------
 function wrapTextLines(ctx, text, maxWidth) {
   const paragraphs = text.split(/\r?\n/);
@@ -1071,10 +1139,41 @@ function wrapTextLines(ctx, text, maxWidth) {
   return lines;
 }
 
-async function openMessageImageModal(content, createdAt) {
+async function openMessageImageModal(content, createdAt, options = {}) {
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
   }
+
+  const isTopic = options.theme === 'topic';
+  const palette = isTopic
+    ? {
+        bg: '#fdf6f8',
+        grid: '#f0dde4',
+        main: '#c996a6',
+        dark: '#a66f81',
+        soft: '#f6e7ec',
+        pale: '#fdf6f8',
+        line: '#e5cad3',
+        dot: '#f3dde4',
+        headerTitle: '★ anon-post topic',
+        pillText: 'topic: 匿名のお題',
+        filePrefix: 'topic',
+      }
+    : {
+        bg: '#eef3f8',
+        grid: '#dde6f0',
+        main: '#8fa3b9',
+        dark: '#6f849c',
+        soft: '#e3ecf5',
+        pale: '#f5f8fc',
+        line: '#cad7e4',
+        dot: '#e4ecf4',
+        headerTitle: '★ anon-post.com',
+        pillText: currentProfile.name
+          ? `to: ${currentProfile.name} ${currentProfile.tag}`
+          : 'to: anonymous',
+        filePrefix: 'message',
+      };
 
   const W = 800;
   const outerPad = 36;
@@ -1104,9 +1203,9 @@ async function openMessageImageModal(content, createdAt) {
   const ctx = canvas.getContext('2d');
 
   // 1. 方眼背景
-  ctx.fillStyle = '#eef3f8';
+  ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = '#dde6f0';
+  ctx.strokeStyle = palette.grid;
   ctx.lineWidth = 1.5;
   for (let x = 0; x <= W; x += 28) {
     ctx.beginPath();
@@ -1129,7 +1228,7 @@ async function openMessageImageModal(content, createdAt) {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(sx, sy, sw, sh);
 
-  ctx.strokeStyle = '#8fa3b9';
+  ctx.strokeStyle = palette.main;
   ctx.lineWidth = 2.5;
   ctx.setLineDash([8, 7]);
   ctx.strokeRect(sx, sy, sw, sh);
@@ -1140,13 +1239,13 @@ async function openMessageImageModal(content, createdAt) {
   ctx.fillRect(cardX, cardY, cardW, cardH);
 
   // 4. ヘッダー帯
-  ctx.fillStyle = '#8fa3b9';
+  ctx.fillStyle = palette.main;
   ctx.fillRect(cardX, cardY, cardW, headerH);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '23px "DotGothic16", monospace';
   ctx.textBaseline = 'middle';
-  ctx.fillText('★ anon-post.com', cardX + 22, cardY + headerH / 2);
+  ctx.fillText(palette.headerTitle, cardX + 22, cardY + headerH / 2);
 
   ctx.textAlign = 'right';
   ctx.font = '19px "DotGothic16", monospace';
@@ -1154,7 +1253,7 @@ async function openMessageImageModal(content, createdAt) {
   ctx.textAlign = 'left';
 
   // 5. ドット背景
-  ctx.fillStyle = '#e4ecf4';
+  ctx.fillStyle = palette.dot;
   for (let dx = cardX + 22; dx < cardX + cardW - 14; dx += 22) {
     for (let dy = cardY + headerH + 22; dy < cardY + headerH + bodyH - 14; dy += 22) {
       ctx.fillRect(dx, dy, 2, 2);
@@ -1178,12 +1277,12 @@ async function openMessageImageModal(content, createdAt) {
   }
   ctx.textAlign = 'left';
 
-  // 7. フッター帯（自分の名前＋タグ）
+  // 7. フッター帯
   const footerY = cardY + headerH + bodyH;
-  ctx.fillStyle = '#f5f8fc';
+  ctx.fillStyle = palette.pale;
   ctx.fillRect(cardX, footerY, cardW, footerH);
 
-  ctx.strokeStyle = '#cad7e4';
+  ctx.strokeStyle = palette.line;
   ctx.lineWidth = 2;
   ctx.setLineDash([6, 6]);
   ctx.beginPath();
@@ -1192,32 +1291,29 @@ async function openMessageImageModal(content, createdAt) {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  const toText = currentProfile.name
-    ? `to: ${currentProfile.name} ${currentProfile.tag}`
-    : 'to: anonymous';
   ctx.font = '21px "DotGothic16", monospace';
-  const pillW = Math.min(cardW - 140, ctx.measureText(toText).width + 34);
+  const pillW = Math.min(cardW - 140, ctx.measureText(palette.pillText).width + 34);
   const pillH = 38;
   const pillX = cardX + 22;
   const pillY = footerY + (footerH - pillH) / 2;
 
-  ctx.fillStyle = '#e3ecf5';
+  ctx.fillStyle = palette.soft;
   ctx.beginPath();
   ctx.roundRect(pillX, pillY, pillW, pillH, 999);
   ctx.fill();
 
-  ctx.fillStyle = '#6f849c';
+  ctx.fillStyle = palette.dark;
   ctx.textBaseline = 'middle';
-  ctx.fillText(toText, pillX + 17, footerY + footerH / 2);
+  ctx.fillText(palette.pillText, pillX + 17, footerY + footerH / 2);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#8fa3b9';
+  ctx.fillStyle = palette.main;
   ctx.font = '19px "DotGothic16", monospace';
   ctx.fillText('⋆  ⋆  ⋆', cardX + cardW - 22, footerY + footerH / 2);
   ctx.textAlign = 'left';
 
   // 8. 内側カード枠線
-  ctx.strokeStyle = '#8fa3b9';
+  ctx.strokeStyle = palette.main;
   ctx.lineWidth = 3;
   ctx.strokeRect(cardX, cardY, cardW, cardH);
 
@@ -1225,7 +1321,7 @@ async function openMessageImageModal(content, createdAt) {
   previewImg.src = dataUrl;
   downloadImgBtn.href = dataUrl;
   const dateSlug = new Date(createdAt).toISOString().slice(0, 10);
-  downloadImgBtn.download = `message_${dateSlug}.png`;
+  downloadImgBtn.download = `${palette.filePrefix}_${dateSlug}.png`;
 
   imageModal.classList.remove('hidden');
 }
