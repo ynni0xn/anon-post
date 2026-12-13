@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>anon-post ⋆ 匿名メッセージ</title>
+  <title>anon-post ☆ 匿名メッセージ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -12,116 +12,137 @@
 </head>
 <body>
   <div class="page-wrap">
-    <div class="card-shell">
+    <!-- 切手ミシン目＆四隅アクセント枠 -->
+    <div class="stamp-frame">
+      <div class="sheet">
 
-      <!-- シンプルなトップバー -->
-      <header class="top-bar">
-        <div class="brand">
-          <span class="brand-mark">☆</span>
-          <span>anon-post</span>
-        </div>
-        <div class="win-dots" aria-hidden="true">_ □ ×</div>
-      </header>
+        <!-- ウィンドウ風トップバー -->
+        <header class="win-bar">
+          <div class="win-title">
+            <span class="win-icon">★</span>
+            <span>anon-post.com</span>
+          </div>
+          <div class="win-right" aria-hidden="true">
+            <span class="win-sub">_ □ ×</span>
+          </div>
+        </header>
 
-      <!-- ログイン中バー -->
-      <div id="user-bar" class="user-bar hidden">
-        <span class="user-info">
-          <span class="kaomoji">( &gt;_&lt; )</span>
-          <strong id="my-identity"></strong>
-        </span>
-        <button id="logout-btn" class="text-btn" type="button">logout</button>
-      </div>
-
-      <!-- ステータスメッセージ -->
-      <p id="status-message" class="status hidden"></p>
-
-      <!-- 未ログイン時の画面 -->
-      <section id="auth-section" class="main-body">
-        <p class="intro-line">名前とタグで登録して、匿名メッセージを送ろう ⋆˙⟡</p>
-
-        <div class="tabs">
-          <button id="tab-login" class="tab active" type="button">login</button>
-          <button id="tab-signup" class="tab" type="button">register +</button>
+        <!-- ログイン中バー -->
+        <div id="user-bar" class="user-bar hidden">
+          <span class="user-info">
+            <span class="kaomoji">( &gt;_&lt; )</span>
+            <strong id="my-identity"></strong>
+          </span>
+          <button id="logout-btn" class="pill-btn" type="button">logout</button>
         </div>
 
-        <form id="auth-form" class="clean-form">
-          <label>
-            <span class="label-text">名前</span>
-            <input id="auth-name" type="text" placeholder="例：たろう" required maxlength="30" />
-          </label>
-          <label>
-            <span class="label-text">タグ（#は自動付与）</span>
-            <input id="auth-tag" type="text" placeholder="例：#君に染まって仕舞えば" required maxlength="40" />
-          </label>
-          <label>
-            <span class="label-text">パスワード（6文字以上）</span>
-            <input id="auth-password" type="password" placeholder="••••••" required minlength="6" />
-          </label>
-          <button id="auth-submit-btn" class="primary-btn" type="submit">login ⋆˙⟡</button>
-        </form>
-      </section>
+        <!-- 細いピクセルエモ帯（1枚目＋4枚目風） -->
+        <div class="mood-strip" aria-hidden="true">
+          <span>☁</span>
+          <span>☼</span>
+          <span class="mood-text">i love you</span>
+          <span>☆</span>
+          <span>☁</span>
+        </div>
 
-      <!-- ログイン後の画面 -->
-      <main id="app-section" class="main-body hidden">
-        <nav class="tabs">
-          <button class="app-tab active" data-target="send-view" type="button">send</button>
-          <button class="app-tab" data-target="inbox-view" type="button">inbox</button>
-          <button class="app-tab" data-target="sent-view" type="button">sent</button>
-        </nav>
+        <!-- ステータスメッセージ -->
+        <p id="status-message" class="status hidden"></p>
 
-        <!-- 送信フォーム -->
-        <section id="send-view" class="view">
-          <form id="send-form" class="clean-form">
-            <div class="target-grid">
-              <label>
-                <span class="label-text">to: 名前</span>
-                <input id="target-name" type="text" placeholder="相手の名前" required />
-              </label>
-              <label>
-                <span class="label-text">to: タグ</span>
-                <input id="target-tag" type="text" placeholder="例：#恐怖心" required />
-              </label>
-            </div>
+        <!-- 未ログイン時の画面 -->
+        <section id="auth-section" class="main-body">
+          <p class="intro-line">名前とタグで登録して、匿名でメッセージを送れます ⋆˙⟡</p>
 
-            <div class="compose-box">
-              <textarea
-                id="message-content"
-                rows="6"
-                placeholder="匿名メッセージを書く（1000文字まで）"
-                required
-                maxlength="1000"
-              ></textarea>
-              <div class="compose-footer">
-                <span class="anon-note">send anonymously ⋆˙⟡</span>
-                <button type="submit" class="primary-btn compact">send</button>
-              </div>
-            </div>
+          <div class="tabs">
+            <button id="tab-login" class="tab active" type="button">login</button>
+            <button id="tab-signup" class="tab" type="button">register +</button>
+          </div>
+
+          <form id="auth-form" class="clean-form">
+            <label>
+              <span class="label-pill">名前</span>
+              <input id="auth-name" type="text" placeholder="例：たろう" required maxlength="30" />
+            </label>
+            <label>
+              <span class="label-pill">タグ（#は自動付与）</span>
+              <input id="auth-tag" type="text" placeholder="例：#君に染まって仕舞えば" required maxlength="40" />
+            </label>
+            <label>
+              <span class="label-pill">パスワード（6文字以上）</span>
+              <input id="auth-password" type="password" placeholder="••••••" required minlength="6" />
+            </label>
+            <button id="auth-submit-btn" class="primary-btn" type="submit">login ⋆˙⟡</button>
           </form>
         </section>
 
-        <!-- 受信箱 -->
-        <section id="inbox-view" class="view hidden">
-          <div class="view-header">
-            <h2>inbox</h2>
-            <button id="refresh-inbox-btn" class="text-btn" type="button">↻ refresh</button>
-          </div>
-          <div id="inbox-list" class="message-list"></div>
-        </section>
+        <!-- ログイン後の画面 -->
+        <main id="app-section" class="main-body hidden">
+          <nav class="tabs">
+            <button class="app-tab active" data-target="send-view" type="button">✎ send</button>
+            <button class="app-tab" data-target="inbox-view" type="button">✉ inbox</button>
+            <button class="app-tab" data-target="sent-view" type="button">☁ sent</button>
+          </nav>
 
-        <!-- 送信履歴 -->
-        <section id="sent-view" class="view hidden">
-          <div class="view-header">
-            <h2>sent history</h2>
-            <button id="refresh-sent-btn" class="text-btn" type="button">↻ refresh</button>
-          </div>
-          <div id="sent-list" class="message-list"></div>
-        </section>
-      </main>
+          <!-- 送信フォーム -->
+          <section id="send-view" class="view">
+            <form id="send-form" class="clean-form">
+              <div class="target-grid">
+                <label>
+                  <span class="label-pill">to: 名前</span>
+                  <input id="target-name" type="text" placeholder="相手の名前" required />
+                </label>
+                <label>
+                  <span class="label-pill">to: タグ</span>
+                  <input id="target-tag" type="text" placeholder="例：#恐怖心" required />
+                </label>
+              </div>
 
-      <footer class="sheet-footer">
-        ( ⋆˙⟡ anonymous message ⟡˙⋆ )
-      </footer>
+              <!-- さりげないマステ1枚付きのノート枠 -->
+              <div class="note-box">
+                <span class="tape" aria-hidden="true"></span>
+                <div class="note-head">
+                  <span>✎ message</span>
+                  <span class="kaomoji">(｡•́︿•̀｡)</span>
+                </div>
+                <textarea
+                  id="message-content"
+                  rows="6"
+                  placeholder="ここに匿名メッセージを書く（1000文字まで）"
+                  required
+                  maxlength="1000"
+                ></textarea>
+                <div class="note-foot">
+                  <span class="anon-note">Send anonymously ⋆˙⟡</span>
+                  <button type="submit" class="primary-btn compact">send! ✉</button>
+                </div>
+              </div>
+            </form>
+          </section>
 
+          <!-- 受信箱 -->
+          <section id="inbox-view" class="view hidden">
+            <div class="view-header">
+              <h2>✉ inbox</h2>
+              <button id="refresh-inbox-btn" class="pill-btn" type="button">↻ refresh</button>
+            </div>
+            <div id="inbox-list" class="message-list"></div>
+          </section>
+
+          <!-- 送信履歴 -->
+          <section id="sent-view" class="view hidden">
+            <div class="view-header">
+              <h2>☁ sent history</h2>
+              <button id="refresh-sent-btn" class="pill-btn" type="button">↻ refresh</button>
+            </div>
+            <div id="sent-list" class="message-list"></div>
+          </section>
+        </main>
+
+        <!-- フッター -->
+        <footer class="sheet-footer">
+          ( ⋆˙⟡ anonymous letterbox ⟡˙⋆ )
+        </footer>
+
+      </div>
     </div>
   </div>
 
@@ -130,8 +151,8 @@
     <div class="modal-backdrop" id="modal-backdrop"></div>
     <div class="modal-box">
       <div class="modal-head">
-        <span>save image ⋆</span>
-        <button id="modal-close-btn" class="text-btn" type="button">×</button>
+        <span>☆ save image</span>
+        <button id="modal-close-btn" class="pill-btn" type="button">×</button>
       </div>
       <div class="modal-body">
         <img id="preview-img" alt="生成されたメッセージ画像" />
