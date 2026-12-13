@@ -15,7 +15,6 @@ const tabSignup = document.getElementById('tab-signup');
 const authForm = document.getElementById('auth-form');
 const authSubmitBtn = document.getElementById('auth-submit-btn');
 
-// ホーム・ハブビュー
 const homeView = document.getElementById('home-view');
 const messageHubView = document.getElementById('message-hub-view');
 const randomView = document.getElementById('random-view');
@@ -29,7 +28,6 @@ const imageModal = document.getElementById('image-modal');
 const previewImg = document.getElementById('preview-img');
 const downloadImgBtn = document.getElementById('download-img-btn');
 
-// ランダムチャット用DOM
 const randomLobby = document.getElementById('random-lobby');
 const randomRoomPanel = document.getElementById('random-room-panel');
 const lobbyIdleControls = document.getElementById('lobby-idle-controls');
@@ -49,8 +47,8 @@ let authMode = 'login';
 let currentUserId = null;
 let currentProfile = { name: '', tag: '' };
 
-// ランダムチャット状態
 let serverTimeOffsetMs = 0;
+let isWaitingForMatch = false;
 let queuePollTimer = null;
 let countdownTimer = null;
 let lobbyMatchChannel = null;
@@ -78,11 +76,11 @@ function setAuthMode(mode) {
   if (mode === 'login') {
     tabLogin.classList.add('active');
     tabSignup.classList.remove('active');
-    authSubmitBtn.textContent = 'login ⋆˙⟡';
+    authSubmitBtn.textContent = 'login ⋆';
   } else {
     tabSignup.classList.add('active');
     tabLogin.classList.remove('active');
-    authSubmitBtn.textContent = 'register ⋆˙⟡';
+    authSubmitBtn.textContent = 'register ⋆';
   }
 }
 
@@ -125,11 +123,14 @@ async function showHomeView() {
   randomView.classList.add('hidden');
   homeView.classList.remove('hidden');
 
-  // 進行中のチャットがあるか確認してバッジ表示
-  const { data } = await supabaseClient.rpc('get_active_random_room');
-  if (data && data.room) {
-    homeChatBadge.classList.remove('hidden');
-  } else {
+  try {
+    const { data } = await supabaseClient.rpc('get_active_random_room');
+    if (data && data.room) {
+      homeChatBadge.classList.remove('hidden');
+    } else {
+      homeChatBadge.classList.add('hidden');
+    }
+  } catch (_) {
     homeChatBadge.classList.add('hidden');
   }
 }
@@ -193,7 +194,7 @@ authForm.addEventListener('submit', async (e) => {
         showStatus('Supabaseで「Confirm email」をOFFにしてください。', 'error');
         return;
       }
-      showStatus(`「${name} ${tag}」で登録しました！`);
+      showStatus(`「${name} ${tag}」で登録しました。`);
       setAuthMode('login');
     } else {
       const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
@@ -267,10 +268,10 @@ sendForm.addEventListener('submit', async (e) => {
   }
 
   sendForm.reset();
-  showStatus(`${targetName} (${targetTag}) に送信しました！`);
+  showStatus(`${targetName} (${targetTag}) に送信しました。`);
 });
 
-// 受信箱の読み込み
+// 受信箱
 async function loadInbox() {
   inboxList.textContent = '読み込み中...';
   const { data, error } = await supabaseClient
@@ -302,7 +303,7 @@ async function loadInbox() {
   });
 }
 
-// 送信履歴の読み込み
+// 送信履歴
 async function loadSentHistory() {
   sentList.textContent = '読み込み中...';
   const { data, error } = await supabaseClient
@@ -381,6 +382,7 @@ async function initRandomTab() {
   const { data, error } = await supabaseClient.rpc('get_active_random_room');
   if (error) {
     showStatus(`ランダムチャット取得エラー: ${error.message}`, 'error');
+    showLobby();
     return;
   }
   syncServerOffset(data.server_now);
@@ -402,6 +404,9 @@ function showLobby() {
 }
 
 async function stopWaiting(leaveDb = true) {
+  const wasWaiting = isWaitingForMatch;
+  isWaitingForMatch = false;
+
   if (queuePollTimer) {
     clearInterval(queuePollTimer);
     queuePollTimer = null;
@@ -413,8 +418,10 @@ async function stopWaiting(leaveDb = true) {
   lobbyWaitingControls.classList.add('hidden');
   lobbyIdleControls.classList.remove('hidden');
 
-  if (leaveDb && currentUserId) {
-    await supabaseClient.rpc('leave_random_queue');
+  if (leaveDb && wasWaiting && currentUserId) {
+    try {
+      await supabaseClient.rpc('leave_random_queue');
+    } catch (_) {}
   }
 }
 
@@ -431,6 +438,7 @@ function cleanupRoomSubscriptions() {
 
 document.getElementById('start-random-btn').addEventListener('click', async () => {
   clearStatus();
+  isWaitingForMatch = true;
   lobbyIdleControls.classList.add('hidden');
   lobbyWaitingControls.classList.remove('hidden');
 
@@ -452,7 +460,7 @@ document.getElementById('start-random-btn').addEventListener('click', async () =
   }
 
   await pollJoinRandomChat();
-  if (!activeRoom && !queuePollTimer) {
+  if (isWaitingForMatch && !activeRoom && !queuePollTimer) {
     queuePollTimer = setInterval(pollJoinRandomChat, 4000);
   }
 });
@@ -477,7 +485,7 @@ document.getElementById('cancel-random-btn').addEventListener('click', async () 
 });
 
 window.addEventListener('beforeunload', () => {
-  if (queuePollTimer && currentUserId) {
+  if (isWaitingForMatch && currentUserId) {
     supabaseClient.rpc('leave_random_queue');
   }
 });
@@ -670,7 +678,7 @@ partnerDmForm.addEventListener('submit', async (e) => {
   }
 
   partnerDmForm.reset();
-  showStatus('チャット相手に匿名メッセージを送信しました！');
+  showStatus('チャット相手に匿名メッセージを送信しました。');
 });
 
 async function loadRandomHistory() {
@@ -870,7 +878,7 @@ async function openMessageImageModal(content, createdAt) {
   ctx.textAlign = 'right';
   ctx.fillStyle = '#8fa3b9';
   ctx.font = '19px "DotGothic16", monospace';
-  ctx.fillText('☁  ☼  ☆', cardX + cardW - 22, footerY + footerH / 2);
+  ctx.fillText('⋆  ⋆  ⋆', cardX + cardW - 22, footerY + footerH / 2);
   ctx.textAlign = 'left';
 
   ctx.strokeStyle = '#8fa3b9';
