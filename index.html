@@ -253,7 +253,7 @@
                 <div class="lobby-title">ランダムチャット</div>
                 <p class="lobby-desc">
                   誰かと完全匿名で1対1チャットができます。<br />
-                  1時間で終了し、あとから会話ログを見返せます ⋆
+                  1時間で終了し、終了後も会話の履歴を見返せます ⋆
                 </p>
                 <div class="lobby-warn">※ チャット中は自分の名前やタグは言わないこと</div>
 
@@ -300,14 +300,14 @@
                   <button type="submit" class="primary-btn compact">send</button>
                 </form>
 
-                <div id="chat-ended-note" class="chat-ended-note hidden">
-                  チャットは終了しました（ログの閲覧のみ可能です）
+                <div id="chat-ended-banner" class="chat-ended-banner hidden">
+                  このチャットは終了しました（履歴は引き続き閲覧できます ⋆）
                 </div>
               </div>
             </div>
           </section>
 
-          <!-- 4. 話題提供画面（ピンクテーマ・10件ずつページ分け） -->
+          <!-- 4. 話題提供画面（ピンクテーマ・10件ページネーション・画像保存付き） -->
           <section id="topic-view" class="hub-view topic-theme hidden">
             <div class="sub-nav">
               <button class="pill-btn back-home-btn" type="button">← home</button>
@@ -346,11 +346,11 @@
             </form>
 
             <div class="view-header" style="margin-top: 18px;">
-              <h2>みんなの話題</h2>
+              <h2>みんなの話題 <span id="topic-total-badge" class="topic-count"></span></h2>
               <button id="refresh-topics-btn" class="pill-btn" type="button">↻ refresh</button>
             </div>
             <div id="topic-list" class="message-list"></div>
-            <nav id="topic-pagination" class="pagination hidden" aria-label="ページ切り替え"></nav>
+            <nav id="topic-pagination" class="pagination hidden" aria-label="話題ページ切り替え"></nav>
           </section>
 
         </main>
