@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=14" />
+  <link rel="stylesheet" href="style.css?v=15" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -253,7 +253,7 @@
                 <div class="lobby-title">ランダムチャット</div>
                 <p class="lobby-desc">
                   誰かと完全匿名で1対1チャットができます。<br />
-                  1時間で終了し、終了後に相手へ匿名メッセージを送れます ⋆
+                  1時間で終了し、あとから会話ログを見返せます ⋆
                 </p>
                 <div class="lobby-warn">※ チャット中は自分の名前やタグは言わないこと</div>
 
@@ -300,24 +300,14 @@
                   <button type="submit" class="primary-btn compact">send</button>
                 </form>
 
-                <div id="partner-dm-area" class="partner-dm-box hidden">
-                  <div class="partner-dm-head">チャットが終了しました。この相手に匿名メッセージを送れます</div>
-                  <form id="partner-dm-form" class="clean-form">
-                    <textarea
-                      id="partner-dm-input"
-                      rows="3"
-                      placeholder="相手の名前・タグが分からなくても、そのまま受信箱に届きます（1000文字まで）"
-                      maxlength="1000"
-                      required
-                    ></textarea>
-                    <button type="submit" class="primary-btn compact">匿名メッセージを送る ⋆</button>
-                  </form>
+                <div id="chat-ended-note" class="chat-ended-note hidden">
+                  チャットは終了しました（ログの閲覧のみ可能です）
                 </div>
               </div>
             </div>
           </section>
 
-          <!-- 4. 話題提供画面（ピンクテーマ） -->
+          <!-- 4. 話題提供画面（ピンクテーマ・10件ずつページ分け） -->
           <section id="topic-view" class="hub-view topic-theme hidden">
             <div class="sub-nav">
               <button class="pill-btn back-home-btn" type="button">← home</button>
@@ -360,6 +350,7 @@
               <button id="refresh-topics-btn" class="pill-btn" type="button">↻ refresh</button>
             </div>
             <div id="topic-list" class="message-list"></div>
+            <nav id="topic-pagination" class="pagination hidden" aria-label="ページ切り替え"></nav>
           </section>
 
         </main>
@@ -388,7 +379,6 @@
       </div>
 
       <div class="settings-body">
-        <!-- 通知設定（自分宛て / 話題提供 それぞれON/OFF） -->
         <div class="settings-block">
           <span class="label-pill">通知設定</span>
           <div id="push-state-desc" class="settings-desc" style="margin-bottom: 4px;">
@@ -424,7 +414,6 @@
           </div>
         </div>
 
-        <!-- ホーム画面追加ガイド -->
         <div class="settings-block">
           <span class="label-pill">ホーム画面に追加</span>
           <div class="guide-box">
@@ -445,7 +434,6 @@
           </div>
         </div>
 
-        <!-- アカウント＆ログアウト -->
         <div class="settings-block last">
           <span class="label-pill">アカウント</span>
           <div class="settings-row">
@@ -483,6 +471,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
