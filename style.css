@@ -217,7 +217,7 @@ body {
   text-align: center;
 }
 
-/* ホームメニュー（上から チャット → メッセージ → 話題提供） */
+/* ホームメニュー */
 .home-stack {
   display: flex;
   flex-direction: column;
@@ -302,7 +302,6 @@ body {
   border-radius: 999px;
 }
 
-/* 話題提供カード（ピンク色テーマ） */
 .home-row-card.topic-theme {
   border-color: var(--pink);
   box-shadow: 3px 3px 0 #eed9e0;
@@ -323,7 +322,6 @@ body {
   color: var(--pink-dark);
 }
 
-/* サブ画面上部 */
 .sub-nav {
   display: flex;
   justify-content: space-between;
@@ -544,8 +542,7 @@ textarea:focus {
   gap: 5px;
 }
 
-.note-box textarea,
-.partner-dm-box textarea {
+.note-box textarea {
   width: 100%;
   border: none;
   padding: 12px;
@@ -651,6 +648,11 @@ textarea:focus {
   border-bottom-color: var(--pink-line);
 }
 
+.topic-count {
+  font-size: 0.76rem;
+  color: var(--pink-dark);
+}
+
 .topic-theme #refresh-topics-btn {
   color: var(--pink-dark);
   border-color: var(--pink-line);
@@ -749,6 +751,11 @@ textarea:focus {
   border-top: 1px dashed var(--line);
 }
 
+.card.topic-card .card-foot {
+  background: var(--pink-pale);
+  border-top-color: var(--pink-line);
+}
+
 .save-img-btn {
   display: inline-flex;
   align-items: center;
@@ -767,6 +774,66 @@ textarea:focus {
 
 .save-img-btn:hover {
   background: var(--blue-dark);
+}
+
+.card.topic-card .save-img-btn {
+  background: var(--pink);
+  border-color: var(--pink-dark);
+  box-shadow: 1.5px 1.5px 0 #eed9e0;
+}
+
+.card.topic-card .save-img-btn:hover {
+  background: var(--pink-dark);
+}
+
+/* 話題提供のページネーション（1 / 2 / ... / 10） */
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--pink-line);
+}
+
+.page-btn {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--pink-line);
+  background: var(--white);
+  color: var(--pink-dark);
+  font-family: var(--font-px);
+  font-size: 0.78rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.page-btn:hover:not(:disabled) {
+  background: var(--pink-soft);
+}
+
+.page-btn.active {
+  background: var(--pink);
+  color: var(--white);
+  border-color: var(--pink-dark);
+}
+
+.page-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.page-ellipsis {
+  font-family: var(--font-px);
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 0 3px;
 }
 
 .save-btn {
@@ -963,22 +1030,14 @@ textarea:focus {
   flex: 1;
 }
 
-.partner-dm-box {
-  padding: 12px;
+.chat-ended-banner {
+  padding: 10px 12px;
+  text-align: center;
   background: var(--blue-pale);
-  border-top: 1.5px dashed var(--blue);
-}
-
-.partner-dm-head {
+  border-top: 1.5px dashed var(--line);
   font-family: var(--font-px);
   font-size: 0.78rem;
-  color: var(--blue-dark);
-  margin-bottom: 8px;
-}
-
-.partner-dm-box textarea {
-  border: 1.5px solid var(--line);
-  border-radius: 4px;
+  color: var(--muted);
 }
 
 .sheet-footer {
