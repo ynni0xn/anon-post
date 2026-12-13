@@ -23,8 +23,34 @@ const imageModal = document.getElementById('image-modal');
 const previewImg = document.getElementById('preview-img');
 const downloadImgBtn = document.getElementById('download-img-btn');
 
+// ランダムチャット用DOM
+const randomLobby = document.getElementById('random-lobby');
+const randomRoomPanel = document.getElementById('random-room-panel');
+const lobbyIdleControls = document.getElementById('lobby-idle-controls');
+const lobbyWaitingControls = document.getElementById('lobby-waiting-controls');
+const randomHistoryList = document.getElementById('random-history-list');
+const chatTimerEl = document.getElementById('chat-timer');
+const chatMessagesEl = document.getElementById('chat-messages');
+const chatSendForm = document.getElementById('chat-send-form');
+const chatInput = document.getElementById('chat-input');
+const endChatBtn = document.getElementById('end-chat-btn');
+const backToLobbyBtn = document.getElementById('back-to-lobby-btn');
+const partnerDmArea = document.getElementById('partner-dm-area');
+const partnerDmForm = document.getElementById('partner-dm-form');
+const partnerDmInput = document.getElementById('partner-dm-input');
+
 let authMode = 'login';
+let currentUserId = null;
 let currentProfile = { name: '', tag: '' };
+
+// ランダムチャット状態
+let serverTimeOffsetMs = 0;
+let queuePollTimer = null;
+let countdownTimer = null;
+let lobbyMatchChannel = null;
+let roomChannel = null;
+let activeRoom = null;
+let renderedChatIds = new Set();
 
 function showStatus(msg, type = 'success') {
   statusEl.textContent = msg;
@@ -69,6 +95,15 @@ async function makeDummyEmail(name, tag) {
 
 function formatDate(iso) {
   return new Date(iso).toLocaleString('ja-JP');
+}
+
+function syncServerOffset(serverNowIso) {
+  if (!serverNowIso) return;
+  serverTimeOffsetMs = new Date(serverNowIso).getTime() - Date.now();
+}
+
+function getServerNowMs() {
+  return Date.now() + serverTimeOffsetMs;
 }
 
 tabLogin.addEventListener('click', () => {
@@ -134,7 +169,10 @@ authForm.addEventListener('submit', async (e) => {
 
 // ログアウト
 document.getElementById('logout-btn').addEventListener('click', async () => {
+  await stopWaiting();
+  cleanupRoomSubscriptions();
   await supabaseClient.auth.signOut();
+  currentUserId = null;
   currentProfile = { name: '', tag: '' };
   clearStatus();
   setAuthMode('login');
@@ -151,6 +189,7 @@ document.querySelectorAll('.app-tab').forEach((btn) => {
 
     if (btn.dataset.target === 'inbox-view') loadInbox();
     if (btn.dataset.target === 'sent-view') loadSentHistory();
+    if (btn.dataset.target === 'random-view') initRandomTab();
   });
 });
 
@@ -288,6 +327,360 @@ function createMessageCard({ metaText, bodyText, onSaveImage, onDelete }) {
 }
 
 // --------------------------------------------------
+// ランダムチャット機能
+// --------------------------------------------------
+async function initRandomTab() {
+  const { data, error } = await supabaseClient.rpc('get_active_random_room');
+  if (error) {
+    showStatus(`ランダムチャット取得エラー: ${error.message}`, 'error');
+    return;
+  }
+  syncServerOffset(data.server_now);
+
+  if (data.room) {
+    await stopWaiting(false);
+    await enterRoom(data.room);
+  } else {
+    showLobby();
+    await loadRandomHistory();
+  }
+}
+
+function showLobby() {
+  cleanupRoomSubscriptions();
+  activeRoom = null;
+  randomRoomPanel.classList.add('hidden');
+  randomLobby.classList.remove('hidden');
+}
+
+async function stopWaiting(leaveDb = true) {
+  if (queuePollTimer) {
+    clearInterval(queuePollTimer);
+    queuePollTimer = null;
+  }
+  if (lobbyMatchChannel) {
+    await supabaseClient.removeChannel(lobbyMatchChannel);
+    lobbyMatchChannel = null;
+  }
+  lobbyWaitingControls.classList.add('hidden');
+  lobbyIdleControls.classList.remove('hidden');
+
+  if (leaveDb && currentUserId) {
+    await supabaseClient.rpc('leave_random_queue');
+  }
+}
+
+function cleanupRoomSubscriptions() {
+  if (countdownTimer) {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+  }
+  if (roomChannel) {
+    supabaseClient.removeChannel(roomChannel);
+    roomChannel = null;
+  }
+}
+
+// マッチング開始ボタン
+document.getElementById('start-random-btn').addEventListener('click', async () => {
+  clearStatus();
+  lobbyIdleControls.classList.add('hidden');
+  lobbyWaitingControls.classList.remove('hidden');
+
+  // Realtimeで相手からの新規部屋作成を即座に検知
+  if (!lobbyMatchChannel) {
+    lobbyMatchChannel = supabaseClient
+      .channel('random-lobby-match')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'random_rooms' },
+        async (payload) => {
+          const r = payload.new;
+          if (r && r.status === 'active') {
+            await stopWaiting(false);
+            await enterRoom(r);
+          }
+        }
+      )
+      .subscribe();
+  }
+
+  await pollJoinRandomChat();
+  if (!activeRoom && !queuePollTimer) {
+    queuePollTimer = setInterval(pollJoinRandomChat, 4000);
+  }
+});
+
+async function pollJoinRandomChat() {
+  const { data, error } = await supabaseClient.rpc('join_random_chat');
+  if (error) {
+    showStatus(`マッチングエラー: ${error.message}`, 'error');
+    await stopWaiting(true);
+    return;
+  }
+  syncServerOffset(data.server_now);
+
+  if (data.state === 'matched' && data.room) {
+    await stopWaiting(false);
+    await enterRoom(data.room);
+  }
+}
+
+// 待機キャンセルボタン
+document.getElementById('cancel-random-btn').addEventListener('click', async () => {
+  await stopWaiting(true);
+});
+
+window.addEventListener('beforeunload', () => {
+  if (queuePollTimer && currentUserId) {
+    supabaseClient.rpc('leave_random_queue');
+  }
+});
+
+// チャットルームに入る（進行中・過去閲覧共通）
+async function enterRoom(room) {
+  cleanupRoomSubscriptions();
+  activeRoom = room;
+  renderedChatIds = new Set();
+
+  randomLobby.classList.add('hidden');
+  randomRoomPanel.classList.remove('hidden');
+
+  updateRoomUIState(room);
+  await loadRoomMessages(room.id);
+
+  // Realtime購読（新規メッセージ ＆ ルーム終了通知）
+  roomChannel = supabaseClient
+    .channel(`random-room-${room.id}`)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'random_messages',
+        filter: `room_id=eq.${room.id}`,
+      },
+      (payload) => {
+        if (payload.new) {
+          appendChatBubble(payload.new);
+        }
+      }
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'random_rooms',
+        filter: `id=eq.${room.id}`,
+      },
+      (payload) => {
+        if (payload.new) {
+          activeRoom = payload.new;
+          updateRoomUIState(activeRoom);
+        }
+      }
+    )
+    .subscribe();
+}
+
+function updateRoomUIState(room) {
+  const expiresMs = new Date(room.expires_at).getTime();
+  const isEnded = room.status === 'ended' || getServerNowMs() >= expiresMs;
+
+  if (countdownTimer) {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+  }
+
+  if (isEnded) {
+    chatTimerEl.textContent = '終了';
+    endChatBtn.classList.add('hidden');
+    backToLobbyBtn.classList.remove('hidden');
+    chatSendForm.classList.add('hidden');
+    partnerDmArea.classList.remove('hidden');
+  } else {
+    endChatBtn.classList.remove('hidden');
+    backToLobbyBtn.classList.add('hidden');
+    chatSendForm.classList.remove('hidden');
+    partnerDmArea.classList.add('hidden');
+
+    const tick = async () => {
+      const diffSec = Math.max(0, Math.floor((expiresMs - getServerNowMs()) / 1000));
+      const mm = String(Math.floor(diffSec / 60)).padStart(2, '0');
+      const ss = String(diffSec % 60).padStart(2, '0');
+      chatTimerEl.textContent = `${mm}:${ss}`;
+
+      if (diffSec <= 0) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        await supabaseClient.rpc('end_random_room', { p_room_id: room.id });
+        activeRoom.status = 'ended';
+        updateRoomUIState(activeRoom);
+      }
+    };
+    tick();
+    countdownTimer = setInterval(tick, 1000);
+  }
+}
+
+async function loadRoomMessages(roomId) {
+  chatMessagesEl.textContent = '';
+
+  const sys = document.createElement('div');
+  sys.className = 'chat-sys';
+  sys.textContent = '⋆ 完全匿名チャット（1時間で終了します）⋆';
+  chatMessagesEl.appendChild(sys);
+
+  const { data, error } = await supabaseClient
+    .from('random_messages')
+    .select('id, sender_id, content, created_at')
+    .eq('room_id', roomId)
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    const errDiv = document.createElement('div');
+    errDiv.className = 'chat-sys';
+    errDiv.textContent = `読み込みエラー: ${error.message}`;
+    chatMessagesEl.appendChild(errDiv);
+    return;
+  }
+
+  data.forEach((msg) => appendChatBubble(msg));
+}
+
+function appendChatBubble(msg) {
+  if (renderedChatIds.has(msg.id)) return;
+  renderedChatIds.add(msg.id);
+
+  const isMe = msg.sender_id === currentUserId;
+  const row = document.createElement('div');
+  row.className = `bubble-row ${isMe ? 'me' : 'partner'}`;
+
+  const label = document.createElement('div');
+  label.className = 'bubble-label';
+  label.textContent = isMe ? 'あなた' : 'あいて';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = msg.content;
+
+  row.appendChild(label);
+  row.appendChild(bubble);
+  chatMessagesEl.appendChild(row);
+  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+}
+
+// チャットメッセージ送信
+chatSendForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeRoom) return;
+  const text = chatInput.value.trim();
+  if (!text) return;
+
+  chatInput.value = '';
+  const { error } = await supabaseClient.rpc('send_random_chat_message', {
+    p_room_id: activeRoom.id,
+    p_content: text,
+  });
+
+  if (error) {
+    showStatus(error.message, 'error');
+    chatInput.value = text;
+  }
+});
+
+// チャット途中終了
+endChatBtn.addEventListener('click', async () => {
+  if (!activeRoom) return;
+  if (!confirm('チャットを終了しますか？（終了後も履歴の閲覧と、相手への匿名メッセージ送信ができます）')) {
+    return;
+  }
+  const { error } = await supabaseClient.rpc('end_random_room', { p_room_id: activeRoom.id });
+  if (error) {
+    showStatus(error.message, 'error');
+    return;
+  }
+  activeRoom.status = 'ended';
+  updateRoomUIState(activeRoom);
+});
+
+// 一覧へ戻る
+backToLobbyBtn.addEventListener('click', async () => {
+  showLobby();
+  await loadRandomHistory();
+});
+
+// チャット終了後の相手へ匿名メッセージ送信
+partnerDmForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearStatus();
+  if (!activeRoom) return;
+
+  const text = partnerDmInput.value.trim();
+  if (!text) return;
+
+  const { error } = await supabaseClient.rpc('send_message_to_chat_partner', {
+    p_room_id: activeRoom.id,
+    p_content: text,
+  });
+
+  if (error) {
+    showStatus(`送信エラー: ${error.message}`, 'error');
+    return;
+  }
+
+  partnerDmForm.reset();
+  showStatus('チャット相手に匿名メッセージを送信しました！');
+});
+
+// 過去のランダムチャット一覧
+async function loadRandomHistory() {
+  randomHistoryList.textContent = '読み込み中...';
+  await supabaseClient.rpc('expire_my_random_rooms');
+
+  const { data, error } = await supabaseClient
+    .from('random_rooms')
+    .select('id, status, started_at, expires_at, ended_at')
+    .order('started_at', { ascending: false });
+
+  if (error) {
+    randomHistoryList.textContent = `読み込みに失敗しました (${error.message})`;
+    return;
+  }
+  if (data.length === 0) {
+    randomHistoryList.textContent = '過去のランダムチャットはまだありません。';
+    return;
+  }
+
+  randomHistoryList.textContent = '';
+  data.forEach((room) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const meta = document.createElement('div');
+    meta.className = 'card-meta';
+
+    const metaSpan = document.createElement('span');
+    const stateText = room.status === 'active' ? '進行中' : '終了';
+    metaSpan.textContent = `${formatDate(room.started_at)} ｜ ${stateText}`;
+
+    const openBtn = document.createElement('button');
+    openBtn.className = 'save-btn';
+    openBtn.type = 'button';
+    openBtn.textContent = 'ログを開く / メッセージを送る';
+    openBtn.addEventListener('click', () => enterRoom(room));
+
+    meta.appendChild(metaSpan);
+    meta.appendChild(openBtn);
+    card.appendChild(meta);
+    randomHistoryList.appendChild(card);
+  });
+}
+
+document.getElementById('refresh-rooms-btn').addEventListener('click', loadRandomHistory);
+
+// --------------------------------------------------
 // 届いたメッセージを切手デザインPNGとして生成する処理
 // --------------------------------------------------
 function wrapTextLines(ctx, text, maxWidth) {
@@ -345,7 +738,6 @@ async function openMessageImageModal(content, createdAt) {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // 1. 方眼紙背景
   ctx.fillStyle = '#eef3f8';
   ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = '#dde6f0';
@@ -363,7 +755,6 @@ async function openMessageImageModal(content, createdAt) {
     ctx.stroke();
   }
 
-  // 2. 切手台紙（白＋ミシン目点線）
   const sx = outerPad;
   const sy = outerPad;
   const sw = W - outerPad * 2;
@@ -377,11 +768,9 @@ async function openMessageImageModal(content, createdAt) {
   ctx.strokeRect(sx, sy, sw, sh);
   ctx.setLineDash([]);
 
-  // 3. 内側メインカード
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(cardX, cardY, cardW, cardH);
 
-  // 4. ヘッダー帯
   ctx.fillStyle = '#8fa3b9';
   ctx.fillRect(cardX, cardY, cardW, headerH);
 
@@ -395,7 +784,6 @@ async function openMessageImageModal(content, createdAt) {
   ctx.fillText('_  □  ×', cardX + cardW - 22, cardY + headerH / 2);
   ctx.textAlign = 'left';
 
-  // 5. 本文エリア（薄いドット背景）
   ctx.fillStyle = '#e4ecf4';
   for (let dx = cardX + 22; dx < cardX + cardW - 14; dx += 22) {
     for (let dy = cardY + headerH + 22; dy < cardY + headerH + bodyH - 14; dy += 22) {
@@ -410,7 +798,6 @@ async function openMessageImageModal(content, createdAt) {
     ctx.fillText(line, cardX + bodyPadX, cardY + headerH + bodyPadTop + i * lineH);
   });
 
-  // 6. フッター帯（ピル型の宛先＋装飾）
   const footerY = cardY + headerH + bodyH;
   ctx.fillStyle = '#f5f8fc';
   ctx.fillRect(cardX, footerY, cardW, footerH);
@@ -433,7 +820,6 @@ async function openMessageImageModal(content, createdAt) {
   const pillX = cardX + 22;
   const pillY = footerY + (footerH - pillH) / 2;
 
-  // ピル背景
   ctx.fillStyle = '#e3ecf5';
   ctx.beginPath();
   ctx.roundRect(pillX, pillY, pillW, pillH, 999);
@@ -449,7 +835,6 @@ async function openMessageImageModal(content, createdAt) {
   ctx.fillText('☁  ☼  ☆', cardX + cardW - 22, footerY + footerH / 2);
   ctx.textAlign = 'left';
 
-  // 7. 内側カード枠線
   ctx.strokeStyle = '#8fa3b9';
   ctx.lineWidth = 3;
   ctx.strokeRect(cardX, cardY, cardW, cardH);
@@ -478,6 +863,7 @@ async function refreshSessionUI() {
   const { data: { session } } = await supabaseClient.auth.getSession();
 
   if (session) {
+    currentUserId = session.user.id;
     authSection.classList.add('hidden');
     appSection.classList.remove('hidden');
     userBar.classList.remove('hidden');
@@ -497,6 +883,7 @@ async function refreshSessionUI() {
     loadInbox();
     loadSentHistory();
   } else {
+    currentUserId = null;
     authSection.classList.remove('hidden');
     appSection.classList.add('hidden');
     userBar.classList.add('hidden');
