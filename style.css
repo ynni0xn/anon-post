@@ -6,6 +6,14 @@
   --blue-mid: #c5d3e1;
   --blue-soft: #e3ecf5;
   --blue-pale: #f5f8fc;
+
+  /* 話題提供用くすみピンク */
+  --pink: #c996a6;
+  --pink-dark: #a66f81;
+  --pink-soft: #f6e7ec;
+  --pink-pale: #fdf6f8;
+  --pink-line: #e5cad3;
+
   --ink: #3c4654;
   --muted: #768597;
   --line: #cad7e4;
@@ -146,6 +154,12 @@ body {
   border-color: var(--blue-dark);
 }
 
+.pill-btn.topic-notify-btn.active-notify {
+  background: var(--pink);
+  color: var(--white);
+  border-color: var(--pink-dark);
+}
+
 .kaomoji {
   font-family: var(--font-px);
   color: var(--blue-dark);
@@ -203,38 +217,58 @@ body {
   text-align: center;
 }
 
-.home-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.home-card {
-  position: relative;
+/* ホームメニュー（上から チャット → メッセージ → 話題提供） */
+.home-stack {
   display: flex;
   flex-direction: column;
+  gap: 11px;
+}
+
+.home-row-card {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 24px 12px;
+  gap: 12px;
+  width: 100%;
+  padding: 15px 16px;
   background: var(--white);
   border: 1.5px solid var(--blue);
   border-radius: 4px;
   box-shadow: 3px 3px 0 #dce6f0;
   color: var(--ink);
   cursor: pointer;
+  text-align: left;
   transition: background 0.15s, transform 0.1s;
 }
 
-.home-card:hover {
+.home-row-card:hover {
   background: var(--blue-pale);
   transform: translateY(-1px);
 }
 
+.home-row-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-row-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.home-row-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .home-ico {
-  width: 28px;
-  height: 28px;
-  stroke-width: 1.7;
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.8;
   color: var(--blue-dark);
 }
 
@@ -253,18 +287,43 @@ body {
   border-radius: 999px;
 }
 
+.home-arrow {
+  font-family: var(--font-px);
+  font-size: 0.95rem;
+  color: var(--blue-dark);
+}
+
 .home-badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
   font-family: var(--font-px);
   font-size: 0.68rem;
   background: var(--blue);
   color: var(--white);
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
 }
 
+/* 話題提供カード（ピンク色テーマ） */
+.home-row-card.topic-theme {
+  border-color: var(--pink);
+  box-shadow: 3px 3px 0 #eed9e0;
+  background: var(--pink-pale);
+}
+
+.home-row-card.topic-theme:hover {
+  background: #faedf1;
+}
+
+.home-row-card.topic-theme .home-ico,
+.home-row-card.topic-theme .home-arrow {
+  color: var(--pink-dark);
+}
+
+.home-row-card.topic-theme .home-sub {
+  background: var(--pink-soft);
+  color: var(--pink-dark);
+}
+
+/* サブ画面上部 */
 .sub-nav {
   display: flex;
   justify-content: space-between;
@@ -281,6 +340,23 @@ body {
   font-family: var(--font-px);
   font-size: 0.84rem;
   color: var(--blue-dark);
+}
+
+.topic-theme .sub-nav {
+  border-bottom-color: var(--pink-line);
+}
+
+.topic-theme .sub-title {
+  color: var(--pink-dark);
+}
+
+.topic-theme .back-home-btn {
+  color: var(--pink-dark);
+  border-color: var(--pink-line);
+}
+
+.topic-theme .back-home-btn:hover {
+  background: var(--pink-soft);
 }
 
 .tabs {
@@ -406,6 +482,11 @@ textarea:focus {
   box-shadow: 3px 3px 0 #dce6f0;
 }
 
+.note-box.topic-note {
+  border-color: var(--pink);
+  box-shadow: 3px 3px 0 #eed9e0;
+}
+
 .tape {
   position: absolute;
   top: -8px;
@@ -425,6 +506,16 @@ textarea:focus {
   pointer-events: none;
 }
 
+.tape.topic-tape {
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(218, 173, 188, 0.7),
+    rgba(218, 173, 188, 0.7) 5px,
+    rgba(250, 236, 241, 0.84) 5px,
+    rgba(250, 236, 241, 0.84) 10px
+  );
+}
+
 .note-head {
   display: flex;
   justify-content: space-between;
@@ -435,6 +526,16 @@ textarea:focus {
   font-family: var(--font-px);
   font-size: 0.78rem;
   color: var(--blue-dark);
+}
+
+.topic-note .note-head {
+  background: var(--pink-pale);
+  border-bottom-color: var(--pink-line);
+  color: var(--pink-dark);
+}
+
+.topic-note .kaomoji {
+  color: var(--pink-dark);
 }
 
 .note-head span {
@@ -464,6 +565,16 @@ textarea:focus {
   );
 }
 
+.note-box.topic-note textarea {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 26px,
+    #f9eef2 26px,
+    #f9eef2 27px
+  );
+}
+
 .note-foot {
   display: flex;
   justify-content: space-between;
@@ -471,6 +582,11 @@ textarea:focus {
   padding: 8px 12px;
   background: #fafcfe;
   border-top: 1.5px dashed var(--line);
+}
+
+.topic-note .note-foot {
+  background: var(--pink-pale);
+  border-top-color: var(--pink-line);
 }
 
 .anon-note {
@@ -502,6 +618,16 @@ textarea:focus {
   background: var(--blue-dark);
 }
 
+.primary-btn.topic-btn {
+  background: var(--pink);
+  border-color: var(--pink-dark);
+  box-shadow: 2px 2px 0 #eed9e0;
+}
+
+.primary-btn.topic-btn:hover {
+  background: var(--pink-dark);
+}
+
 .pill-btn {
   display: inline-flex;
   align-items: center;
@@ -514,10 +640,24 @@ textarea:focus {
   font-family: var(--font-px);
   font-size: 0.76rem;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .pill-btn:hover {
   background: var(--blue-soft);
+}
+
+.topic-theme .view-header {
+  border-bottom-color: var(--pink-line);
+}
+
+.topic-theme #refresh-topics-btn {
+  color: var(--pink-dark);
+  border-color: var(--pink-line);
+}
+
+.topic-theme #refresh-topics-btn:hover {
+  background: var(--pink-soft);
 }
 
 .view-header {
@@ -555,6 +695,11 @@ textarea:focus {
   box-shadow: 2px 2px 0 #e1e9f2;
 }
 
+.card.topic-card {
+  border-color: var(--pink);
+  box-shadow: 2px 2px 0 #f2e0e6;
+}
+
 .card-meta {
   display: flex;
   justify-content: space-between;
@@ -566,6 +711,12 @@ textarea:focus {
   font-family: var(--font-px);
   font-size: 0.74rem;
   color: var(--blue-dark);
+}
+
+.card.topic-card .card-meta {
+  background: var(--pink-pale);
+  border-bottom-color: var(--pink-line);
+  color: var(--pink-dark);
 }
 
 .card-actions {
@@ -584,6 +735,10 @@ textarea:focus {
   word-break: break-word;
   background-image: radial-gradient(#e4ecf4 1px, transparent 1px);
   background-size: 14px 14px;
+}
+
+.card.topic-card .card-body {
+  background-image: radial-gradient(#f3dde4 1px, transparent 1px);
 }
 
 .card-foot {
@@ -997,8 +1152,7 @@ textarea:focus {
   body {
     padding: 16px 10px 36px;
   }
-  .target-grid,
-  .home-grid {
+  .target-grid {
     grid-template-columns: 1fr;
   }
 }
