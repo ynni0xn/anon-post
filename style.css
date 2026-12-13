@@ -92,10 +92,35 @@ body {
   gap: 7px;
 }
 
+.win-right {
+  display: flex;
+  align-items: center;
+}
+
 .win-sub {
   font-size: 0.78rem;
   letter-spacing: 0.16em;
   opacity: 0.9;
+}
+
+/* トップバー右端の設定ボタン */
+.win-gear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--white);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 999px;
+  font-family: var(--font-px);
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.win-gear-btn:hover {
+  background: rgba(255, 255, 255, 0.34);
 }
 
 .user-bar {
@@ -114,12 +139,6 @@ body {
   align-items: center;
   gap: 7px;
   word-break: break-all;
-}
-
-.user-bar-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .pill-btn.active-notify {
@@ -339,7 +358,6 @@ textarea:focus {
   border-color: var(--blue);
 }
 
-/* # プレフィックス付きタグ入力欄 */
 .tag-input-wrap {
   display: flex;
   align-items: stretch;
@@ -493,9 +511,9 @@ textarea:focus {
   color: var(--blue-dark);
   border: 1.5px solid var(--line);
   border-radius: 999px;
-  padding: 2px 10px;
+  padding: 3px 11px;
   font-family: var(--font-px);
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   cursor: pointer;
 }
 
@@ -778,6 +796,7 @@ textarea:focus {
   color: var(--muted);
 }
 
+/* モーダル共通 */
 .modal {
   position: fixed;
   inset: 0;
@@ -799,6 +818,8 @@ textarea:focus {
   z-index: 1;
   width: 100%;
   max-width: 440px;
+  max-height: 90vh;
+  overflow-y: auto;
   background: var(--white);
   border: 2px solid var(--blue);
   box-shadow: 0 12px 30px rgba(45, 58, 75, 0.25);
@@ -813,6 +834,12 @@ textarea:focus {
   color: var(--white);
   font-family: var(--font-px);
   font-size: 0.85rem;
+}
+
+.modal-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .modal-body {
@@ -839,6 +866,93 @@ textarea:focus {
 .download-link {
   width: 100%;
   display: block;
+}
+
+/* 設定モーダル専用 */
+.settings-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1.5px dashed var(--line);
+}
+
+.settings-block.last {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-text-group {
+  min-width: 0;
+}
+
+.settings-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+  word-break: break-all;
+}
+
+.settings-desc {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.guide-box {
+  background: var(--blue-pale);
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-size: 0.79rem;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.guide-intro {
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+
+.guide-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.logout-outline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  background: var(--white);
+  color: var(--danger);
+  border: 1.5px solid #e2bec6;
+  border-radius: 999px;
+  font-family: var(--font-px);
+  font-size: 0.78rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.logout-outline-btn:hover {
+  background: var(--danger-bg);
 }
 
 @media (max-width: 520px) {
