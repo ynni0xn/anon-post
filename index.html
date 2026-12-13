@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>anon-post.exe ♡ 匿名メッセージ</title>
+  <!-- ドット風フォント & やわらかい丸ゴシック -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Silkscreen&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="page-wrap">
+    <!-- 切手風の装飾フレーム -->
+    <div class="stamp-frame">
+      <div class="sheet">
+
+        <!-- レトロウィンドウ風トップバー -->
+        <header class="win-bar">
+          <div class="win-title">
+            <span class="pixel-badge">★</span>
+            <span>anon-post.exe</span>
+          </div>
+          <div class="win-controls" aria-hidden="true">
+            <span>_</span><span>□</span><span>×</span>
+          </div>
+        </header>
+
+        <!-- ログイン中のユーザー表示バー -->
+        <div id="user-bar" class="user-bar hidden">
+          <div class="user-bar-left">
+            <span class="kaomoji">( &gt;_&lt; )</span>
+            <span>logged in as <strong id="my-identity"></strong></span>
+          </div>
+          <button id="logout-btn" class="pill-btn" type="button">logout ×</button>
+        </div>
+
+        <!-- 雰囲気バナー（うごメモLCD風 ＋ ミニメモ） -->
+        <div class="hero-strip">
+          <div class="lcd-box" aria-hidden="true">
+            <div class="lcd-top">あかさたな</div>
+            <div class="lcd-main">
+              <span class="px-deco">☼</span>
+              <span class="lcd-text">i love you</span>
+              <span class="px-deco">☆</span>
+            </div>
+            <div class="lcd-bottom">☁ ☆ ☼ ☁</div>
+          </div>
+
+          <div class="hero-note">
+            <div class="hero-heading">
+              <span class="pixel-title">welcome !!</span>
+              <span class="tag-pill">₊˚⊹ anonymous ⊹˚₊</span>
+            </div>
+            <p class="hero-desc">
+              名前＋タグ宛てに、秘密のメッセージを送れる場所。<br />
+              （送信履歴は自分にだけ見えます ✎﹏）
+            </p>
+            <!-- ★好きな画像を置きたい時は、下のコメントを外して src にファイル名を入れてください
+            <img src="icon.png" alt="" class="custom-sticker" />
+            -->
+          </div>
+        </div>
+
+        <!-- ステータスメッセージ -->
+        <p id="status-message" class="status hidden"></p>
+
+        <!-- 未ログイン時の画面 -->
+        <section id="auth-section" class="panel-section">
+          <div class="tabs">
+            <button id="tab-login" class="tab active" type="button">login</button>
+            <button id="tab-signup" class="tab" type="button">register +</button>
+          </div>
+
+          <form id="auth-form" class="pixel-form">
+            <label>
+              <span class="label-title">name / 名前</span>
+              <input id="auth-name" type="text" placeholder="例：たろう" required maxlength="30" />
+            </label>
+            <label>
+              <span class="label-title">tag / タグ（#は自動で付きます）</span>
+              <input id="auth-tag" type="text" placeholder="例：#君に染まって仕舞えば" required maxlength="40" />
+            </label>
+            <label>
+              <span class="label-title">password / パスワード（6文字以上）</span>
+              <input id="auth-password" type="password" placeholder="••••••" required minlength="6" />
+            </label>
+            <button id="auth-submit-btn" class="submit-btn" type="submit">login ⋆˙⟡</button>
+          </form>
+        </section>
+
+        <!-- ログイン後の画面 -->
+        <main id="app-section" class="panel-section hidden">
+          <nav class="tabs">
+            <button class="app-tab active" data-target="send-view" type="button">✎ send</button>
+            <button class="app-tab" data-target="inbox-view" type="button">✉ inbox</button>
+            <button class="app-tab" data-target="sent-view" type="button">☁ sent</button>
+          </nav>
+
+          <!-- 送信フォーム（お絵かき掲示板・スクラップブック風） -->
+          <section id="send-view" class="view">
+            <form id="send-form" class="send-form">
+              <div class="target-grid">
+                <label>
+                  <span class="label-title">to: 名前</span>
+                  <input id="target-name" type="text" placeholder="相手の名前" required />
+                </label>
+                <label>
+                  <span class="label-title">to: タグ</span>
+                  <input id="target-tag" type="text" placeholder="例：#恐怖心" required />
+                </label>
+              </div>
+
+              <!-- ツールバー付きメッセージキャンバス -->
+              <div class="canvas-box">
+                <span class="tape tape-tr" aria-hidden="true"></span>
+                <span class="tape tape-bl" aria-hidden="true"></span>
+
+                <div class="canvas-toolbar" aria-hidden="true">
+                  <span class="tool-btn">↶</span>
+                  <span class="tool-slider"><span></span></span>
+                  <span class="tool-wheel"></span>
+                  <span class="tool-caption">type something... (｡•́︿•̀｡)</span>
+                </div>
+
+                <textarea
+                  id="message-content"
+                  rows="6"
+                  placeholder="ここに匿名メッセージを書く（1000文字まで）"
+                  required
+                  maxlength="1000"
+                ></textarea>
+
+                <div class="canvas-footer">
+                  <span class="anon-hint">Send anonymously ₊˚⊹</span>
+                  <button type="submit" class="submit-btn compact">send! ✉</button>
+                </div>
+              </div>
+            </form>
+          </section>
+
+          <!-- 受信箱 -->
+          <section id="inbox-view" class="view hidden">
+            <div class="view-header">
+              <h2>✉ あなた宛てのメッセージ</h2>
+              <button id="refresh-inbox-btn" class="pill-btn" type="button">↻ refresh</button>
+            </div>
+            <div id="inbox-list" class="message-list"></div>
+          </section>
+
+          <!-- 送信履歴 -->
+          <section id="sent-view" class="view hidden">
+            <div class="view-header">
+              <h2>☁ 送信履歴（自分のみ閲覧可）</h2>
+              <button id="refresh-sent-btn" class="pill-btn" type="button">↻ refresh</button>
+            </div>
+            <div id="sent-list" class="message-list"></div>
+          </section>
+        </main>
+
+        <!-- フッター -->
+        <footer class="sheet-footer">
+          <span>( ⋆˙⟡ anonymous letterbox ⟡˙⋆ )</span>
+        </footer>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
