@@ -1,14 +1,26 @@
 const SUPABASE_URL = 'https://ajczkezrblttltecgycu.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_uwZlR0DHBAIczEQvRBCtPw_bJO7HIYI';
+// ▼ ご自身の VAPID_PUBLIC_KEY_FOR_APP_JS に書き換えてください
+const VAPID_PUBLIC_KEY = 'ここにVAPID_PUBLIC_KEY_FOR_APP_JSを貼り付け';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // DOM要素
 const statusEl = document.getElementById('status-message');
+const winDots = document.getElementById('win-dots');
+const openSettingsBtn = document.getElementById('open-settings-btn');
 const userBar = document.getElementById('user-bar');
 const myIdentityEl = document.getElementById('my-identity');
 const authSection = document.getElementById('auth-section');
 const appSection = document.getElementById('app-section');
+
+// 設定モーダル要素
+const settingsModal = document.getElementById('settings-modal');
+const settingsIdentityEl = document.getElementById('settings-identity');
+const pushToggleBtn = document.getElementById('push-toggle-btn');
+const pushToggleLabel = document.getElementById('push-toggle-label');
+const pushStateDescEl = document.getElementById('push-state-desc');
+const pwaInstallBtn = document.getElementById('pwa-install-btn');
 
 const tabLogin = document.getElementById('tab-login');
 const tabSignup = document.getElementById('tab-signup');
@@ -46,6 +58,7 @@ const partnerDmInput = document.getElementById('partner-dm-input');
 let authMode = 'login';
 let currentUserId = null;
 let currentProfile = { name: '', tag: '' };
+let deferredInstallPrompt = null;
 
 let serverTimeOffsetMs = 0;
 let isWaitingForMatch = false;
@@ -109,6 +122,156 @@ function syncServerOffset(serverNowIso) {
 function getServerNowMs() {
   return Date.now() + serverTimeOffsetMs;
 }
+
+// --------------------------------------------------
+// 設定モーダル ＆ PWAインストール・Push通知
+// --------------------------------------------------
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  pwaInstallBtn.classList.remove('hidden');
+});
+
+pwaInstallBtn.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  pwaInstallBtn.classList.add('hidden');
+});
+
+function openSettingsModal() {
+  updatePushButtonUI();
+  settingsModal.classList.remove('hidden');
+}
+
+function closeSettingsModal() {
+  settingsModal.classList.add('hidden');
+}
+
+openSettingsBtn.addEventListener('click', openSettingsModal);
+document.getElementById('settings-close-btn').addEventListener('click', closeSettingsModal);
+document.getElementById('settings-backdrop').addEventListener('click', closeSettingsModal);
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+async function getSwRegistration() {
+  if (!('serviceWorker' in navigator)) return null;
+  await navigator.serviceWorker.register('./sw.js', { scope: './' });
+  return navigator.serviceWorker.ready;
+}
+
+async function updatePushButtonUI() {
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+  if (isIos && !isStandalone) {
+    pushToggleLabel.textContent = 'OFF';
+    pushToggleBtn.classList.remove('active-notify');
+    pushStateDescEl.textContent = 'iPhoneは下のガイド手順でホーム画面に追加後にONにできます';
+    return;
+  }
+
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    pushToggleLabel.textContent = '非対応';
+    pushToggleBtn.classList.remove('active-notify');
+    pushStateDescEl.textContent = 'このブラウザはPush通知に対応していません';
+    return;
+  }
+
+  try {
+    const reg = await getSwRegistration();
+    const sub = await reg.pushManager.getSubscription();
+    if (sub && Notification.permission === 'granted') {
+      pushToggleLabel.textContent = 'ON';
+      pushToggleBtn.classList.add('active-notify');
+      pushStateDescEl.textContent = '通知はONです（押すと解除できます）';
+    } else {
+      pushToggleLabel.textContent = 'OFF';
+      pushToggleBtn.classList.remove('active-notify');
+      pushStateDescEl.textContent = '新しいメッセージが届いた時に通知します';
+    }
+  } catch (_) {
+    pushToggleLabel.textContent = 'OFF';
+    pushToggleBtn.classList.remove('active-notify');
+  }
+}
+
+pushToggleBtn.addEventListener('click', async () => {
+  clearStatus();
+
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isIos && !isStandalone) {
+    closeSettingsModal();
+    showStatus('iPhoneでは下のガイド通り、共有ボタン →「ホーム画面に追加」から開いてONにしてください。', 'error');
+    return;
+  }
+
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    closeSettingsModal();
+    showStatus('このブラウザはPush通知に対応していません。', 'error');
+    return;
+  }
+
+  if (!VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY.includes('ここに')) {
+    closeSettingsModal();
+    showStatus('app.jsの VAPID_PUBLIC_KEY を設定してください。', 'error');
+    return;
+  }
+
+  try {
+    const reg = await getSwRegistration();
+    const existing = await reg.pushManager.getSubscription();
+
+    if (existing && Notification.permission === 'granted') {
+      await supabaseClient.from('push_subscriptions').delete().eq('endpoint', existing.endpoint);
+      await existing.unsubscribe();
+      await updatePushButtonUI();
+      showStatus('通知をOFFにしました。');
+      return;
+    }
+
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      showStatus('通知が拒否されました。ブラウザの設定から許可してください。', 'error');
+      return;
+    }
+
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+    });
+
+    const subJson = sub.toJSON();
+    const { error } = await supabaseClient.from('push_subscriptions').upsert(
+      {
+        user_id: currentUserId,
+        endpoint: sub.endpoint,
+        subscription_json: subJson,
+      },
+      { onConflict: 'endpoint' }
+    );
+
+    if (error) throw error;
+
+    await updatePushButtonUI();
+    showStatus('通知をONにしました！届いた時にお知らせします。');
+  } catch (err) {
+    showStatus(`通知設定エラー: ${err.message}`, 'error');
+  }
+});
 
 // --------------------------------------------------
 // ホーム・ハブ画面切り替え
@@ -219,8 +382,20 @@ authForm.addEventListener('submit', async (e) => {
 
 // ログアウト
 document.getElementById('logout-btn').addEventListener('click', async () => {
+  closeSettingsModal();
   await stopWaiting(true);
   cleanupRoomSubscriptions();
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await getSwRegistration();
+      const sub = reg && (await reg.pushManager.getSubscription());
+      if (sub) {
+        await supabaseClient.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+        await sub.unsubscribe();
+      }
+    }
+  } catch (_) {}
+
   await supabaseClient.auth.signOut();
   currentUserId = null;
   currentProfile = { name: '', tag: '' };
@@ -913,6 +1088,8 @@ async function refreshSessionUI() {
     authSection.classList.add('hidden');
     appSection.classList.remove('hidden');
     userBar.classList.remove('hidden');
+    winDots.classList.add('hidden');
+    openSettingsBtn.classList.remove('hidden');
 
     const { data: profile, error: profErr } = await supabaseClient
       .from('profiles')
@@ -922,18 +1099,26 @@ async function refreshSessionUI() {
 
     if (profile) {
       currentProfile = profile;
-      myIdentityEl.textContent = `${profile.name} ${profile.tag}`;
+      const fullId = `${profile.name} ${profile.tag}`;
+      myIdentityEl.textContent = fullId;
+      settingsIdentityEl.textContent = fullId;
     } else if (profErr) {
       myIdentityEl.textContent = `(取得エラー: ${profErr.message})`;
+      settingsIdentityEl.textContent = '取得エラー';
     }
 
+    await updatePushButtonUI();
     await showHomeView();
   } else {
     currentUserId = null;
     authSection.classList.remove('hidden');
     appSection.classList.add('hidden');
     userBar.classList.add('hidden');
+    winDots.classList.remove('hidden');
+    openSettingsBtn.classList.add('hidden');
+    closeSettingsModal();
     myIdentityEl.textContent = '';
+    settingsIdentityEl.textContent = '';
   }
 }
 
