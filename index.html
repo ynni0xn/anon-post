@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=14" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -92,26 +92,55 @@
         <!-- ログイン後の画面 -->
         <main id="app-section" class="main-body hidden">
 
-          <!-- 1. ホームメニュー画面 -->
+          <!-- 1. ホームメニュー画面（上から チャット / メッセージ / 話題提供） -->
           <section id="home-view" class="hub-view">
             <p class="intro-line">メニューを選んでください ⋆</p>
-            <div class="home-grid">
-              <button id="go-message-btn" class="home-card" type="button">
-                <svg class="ico home-ico" viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="2" />
-                  <polyline points="3 7 12 13 21 7" />
-                </svg>
-                <span class="home-title">メッセージ</span>
-                <span class="home-sub">send / inbox / sent</span>
+            <div class="home-stack">
+              <button id="go-chat-btn" class="home-row-card" type="button">
+                <div class="home-row-left">
+                  <svg class="ico home-ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                  <div class="home-row-text">
+                    <span class="home-title">チャット</span>
+                    <span class="home-sub">random 1on1 chat</span>
+                  </div>
+                </div>
+                <div class="home-row-right">
+                  <span id="home-chat-badge" class="home-badge hidden">進行中 ⋆</span>
+                  <span class="home-arrow">→</span>
+                </div>
               </button>
 
-              <button id="go-chat-btn" class="home-card" type="button">
-                <svg class="ico home-ico" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-                <span class="home-title">チャット</span>
-                <span class="home-sub">random 1on1 chat</span>
-                <span id="home-chat-badge" class="home-badge hidden">進行中 ⋆</span>
+              <button id="go-message-btn" class="home-row-card" type="button">
+                <div class="home-row-left">
+                  <svg class="ico home-ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <polyline points="3 7 12 13 21 7" />
+                  </svg>
+                  <div class="home-row-text">
+                    <span class="home-title">メッセージ</span>
+                    <span class="home-sub">send / inbox / sent</span>
+                  </div>
+                </div>
+                <div class="home-row-right">
+                  <span class="home-arrow">→</span>
+                </div>
+              </button>
+
+              <button id="go-topic-btn" class="home-row-card topic-theme" type="button">
+                <div class="home-row-left">
+                  <svg class="ico home-ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3l1.9 4.7L19 9.5l-4 3.4 1.2 5.1L12 15.3 7.8 18 9 12.9l-4-3.4 5.1-1.8z" />
+                  </svg>
+                  <div class="home-row-text">
+                    <span class="home-title">話題提供</span>
+                    <span class="home-sub">everyone's topic board</span>
+                  </div>
+                </div>
+                <div class="home-row-right">
+                  <span class="home-arrow">→</span>
+                </div>
               </button>
             </div>
           </section>
@@ -288,6 +317,51 @@
             </div>
           </section>
 
+          <!-- 4. 話題提供画面（ピンクテーマ） -->
+          <section id="topic-view" class="hub-view topic-theme hidden">
+            <div class="sub-nav">
+              <button class="pill-btn back-home-btn" type="button">← home</button>
+              <span class="sub-title">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3l1.9 4.7L19 9.5l-4 3.4 1.2 5.1L12 15.3 7.8 18 9 12.9l-4-3.4 5.1-1.8z" />
+                </svg>
+                topic board
+              </span>
+            </div>
+
+            <form id="topic-form" class="clean-form">
+              <div class="note-box topic-note">
+                <span class="tape topic-tape" aria-hidden="true"></span>
+                <div class="note-head">
+                  <span>
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 3l1.9 4.7L19 9.5l-4 3.4 1.2 5.1L12 15.3 7.8 18 9 12.9l-4-3.4 5.1-1.8z" />
+                    </svg>
+                    話題を提供しよう
+                  </span>
+                  <span class="kaomoji">( ˶˙ᵕ˙˶ )</span>
+                </div>
+                <textarea
+                  id="topic-content"
+                  rows="4"
+                  placeholder="みんなで話したい話題やお題を匿名で投稿できます（500文字まで）"
+                  required
+                  maxlength="500"
+                ></textarea>
+                <div class="note-foot">
+                  <span class="anon-note">誰でも匿名で送れて見れます ⋆</span>
+                  <button type="submit" class="primary-btn compact topic-btn">post!</button>
+                </div>
+              </div>
+            </form>
+
+            <div class="view-header" style="margin-top: 18px;">
+              <h2>みんなの話題</h2>
+              <button id="refresh-topics-btn" class="pill-btn" type="button">↻ refresh</button>
+            </div>
+            <div id="topic-list" class="message-list"></div>
+          </section>
+
         </main>
 
         <footer class="sheet-footer">
@@ -314,20 +388,38 @@
       </div>
 
       <div class="settings-body">
-        <!-- 通知設定 -->
+        <!-- 通知設定（自分宛て / 話題提供 それぞれON/OFF） -->
         <div class="settings-block">
           <span class="label-pill">通知設定</span>
+          <div id="push-state-desc" class="settings-desc" style="margin-bottom: 4px;">
+            受け取りたい通知をそれぞれON/OFFできます
+          </div>
+
           <div class="settings-row">
             <div class="settings-text-group">
-              <div class="settings-label">プッシュ通知</div>
-              <div id="push-state-desc" class="settings-desc">新しいメッセージが届いた時に通知します</div>
+              <div class="settings-label">自分宛てメッセージ・チャット</div>
+              <div class="settings-desc">匿名メッセージやチャット着信を通知</div>
             </div>
-            <button id="push-toggle-btn" class="pill-btn" type="button">
+            <button id="push-personal-btn" class="pill-btn" type="button">
               <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
               </svg>
-              <span id="push-toggle-label">OFF</span>
+              <span id="push-personal-label">OFF</span>
+            </button>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-text-group">
+              <div class="settings-label">話題提供の更新</div>
+              <div class="settings-desc">新しい話題が投稿された時に通知</div>
+            </div>
+            <button id="push-topic-btn" class="pill-btn topic-notify-btn" type="button">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span id="push-topic-label">OFF</span>
             </button>
           </div>
         </div>
@@ -391,6 +483,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
