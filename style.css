@@ -40,7 +40,6 @@ body {
   display: none !important;
 }
 
-/* 統一SVGアイコン */
 .ico {
   width: 1em;
   height: 1em;
@@ -58,7 +57,6 @@ body {
   margin: 0 auto;
 }
 
-/* 切手風フレーム ＋ 四隅の斜めアクセント */
 .stamp-frame {
   padding: 13px;
   border: 2px dashed var(--blue);
@@ -76,7 +74,6 @@ body {
   border: 2px solid var(--blue);
 }
 
-/* ウィンドウバー */
 .win-bar {
   display: flex;
   justify-content: space-between;
@@ -101,7 +98,6 @@ body {
   opacity: 0.9;
 }
 
-/* ログイン中バー */
 .user-bar {
   display: flex;
   justify-content: space-between;
@@ -111,6 +107,13 @@ body {
   background: var(--blue-pale);
   border-bottom: 1.5px solid var(--line);
   font-size: 0.84rem;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  word-break: break-all;
 }
 
 .user-bar-actions {
@@ -125,19 +128,11 @@ body {
   border-color: var(--blue-dark);
 }
 
-.user-info {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  word-break: break-all;
-}
-
 .kaomoji {
   font-family: var(--font-px);
   color: var(--blue-dark);
 }
 
-/* 細いピクセルエモ帯 */
 .mood-strip {
   display: flex;
   justify-content: center;
@@ -161,7 +156,6 @@ body {
   letter-spacing: 0.12em;
 }
 
-/* ステータス通知 */
 .status {
   margin: 14px 16px 0;
   padding: 9px 12px;
@@ -180,7 +174,6 @@ body {
   color: var(--ok);
 }
 
-/* メイン領域 */
 .main-body {
   padding: 18px 16px 20px;
 }
@@ -192,7 +185,6 @@ body {
   text-align: center;
 }
 
-/* ホームメニュー */
 .home-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -255,7 +247,6 @@ body {
   border-radius: 999px;
 }
 
-/* サブ画面上部 */
 .sub-nav {
   display: flex;
   justify-content: space-between;
@@ -274,7 +265,6 @@ body {
   color: var(--blue-dark);
 }
 
-/* タブ */
 .tabs {
   display: flex;
   gap: 8px;
@@ -309,7 +299,6 @@ body {
   border-color: var(--blue-dark);
 }
 
-/* フォーム */
 .clean-form {
   display: flex;
   flex-direction: column;
@@ -350,13 +339,47 @@ textarea:focus {
   border-color: var(--blue);
 }
 
+/* # プレフィックス付きタグ入力欄 */
+.tag-input-wrap {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  background: var(--white);
+  overflow: hidden;
+}
+
+.tag-input-wrap:focus-within {
+  border-color: var(--blue);
+}
+
+.tag-prefix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 11px;
+  background: var(--blue-pale);
+  border-right: 1.5px solid var(--line);
+  color: var(--blue-dark);
+  font-family: var(--font-px);
+  font-size: 0.96rem;
+  user-select: none;
+}
+
+.tag-input-wrap input[type="text"] {
+  border: none;
+  border-radius: 0;
+  flex: 1;
+  min-width: 0;
+}
+
 .target-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
-/* ノート風メッセージ枠 */
 .note-box {
   position: relative;
   margin-top: 4px;
@@ -439,7 +462,6 @@ textarea:focus {
   color: var(--muted);
 }
 
-/* ボタン類 */
 .primary-btn {
   padding: 9px 16px;
   background: var(--blue);
@@ -464,6 +486,9 @@ textarea:focus {
 }
 
 .pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: var(--white);
   color: var(--blue-dark);
   border: 1.5px solid var(--line);
@@ -478,7 +503,6 @@ textarea:focus {
   background: var(--blue-soft);
 }
 
-/* 受信箱・送信履歴 */
 .view-header {
   display: flex;
   justify-content: space-between;
@@ -575,7 +599,6 @@ textarea:focus {
   background: var(--danger-bg);
 }
 
-/* ランダムチャット用スタイル */
 .lobby-card {
   border: 1.5px solid var(--blue);
   border-radius: 4px;
@@ -745,7 +768,6 @@ textarea:focus {
   border-radius: 4px;
 }
 
-/* フッター */
 .sheet-footer {
   padding: 9px;
   text-align: center;
@@ -756,7 +778,6 @@ textarea:focus {
   color: var(--muted);
 }
 
-/* 画像保存モーダル */
 .modal {
   position: fixed;
   inset: 0;
