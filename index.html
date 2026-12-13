@@ -3,23 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>anon-post ☆ 匿名メッセージ</title>
+  <title>anon-post - 匿名メッセージ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=6" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <div class="page-wrap">
-    <!-- 切手ミシン目＆四隅アクセント枠 -->
     <div class="stamp-frame">
       <div class="sheet">
 
         <!-- ウィンドウ風トップバー -->
         <header class="win-bar">
           <div class="win-title">
-            <span class="win-icon">★</span>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+              <polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9" />
+            </svg>
             <span>anon-post.com</span>
           </div>
           <div class="win-right" aria-hidden="true">
@@ -38,11 +39,11 @@
 
         <!-- 細いピクセルエモ帯 -->
         <div class="mood-strip" aria-hidden="true">
-          <span>☁</span>
-          <span>☼</span>
+          <svg class="ico" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
           <span class="mood-text">i love you</span>
-          <span>☆</span>
-          <span>☁</span>
+          <svg class="ico" viewBox="0 0 24 24"><polygon points="12 3 14.8 9.2 21.5 9.8 16.4 14.2 18 20.8 12 17.2 6 20.8 7.6 14.2 2.5 9.8 9.2 9.2"/></svg>
+          <svg class="ico" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
         </div>
 
         <!-- ステータスメッセージ -->
@@ -50,7 +51,7 @@
 
         <!-- 未ログイン時の画面 -->
         <section id="auth-section" class="main-body">
-          <p class="intro-line">名前とタグで登録して、匿名でメッセージやチャットができます ⋆˙⟡</p>
+          <p class="intro-line">名前とタグで登録して、匿名でメッセージやチャットができます ⋆</p>
 
           <div class="tabs">
             <button id="tab-login" class="tab active" type="button">login</button>
@@ -70,7 +71,7 @@
               <span class="label-pill">パスワード（6文字以上）</span>
               <input id="auth-password" type="password" placeholder="••••••" required minlength="6" />
             </label>
-            <button id="auth-submit-btn" class="primary-btn" type="submit">login ⋆˙⟡</button>
+            <button id="auth-submit-btn" class="primary-btn" type="submit">login ⋆</button>
           </form>
         </section>
 
@@ -79,16 +80,21 @@
 
           <!-- 1. ホームメニュー画面（メッセージ / チャット） -->
           <section id="home-view" class="hub-view">
-            <p class="intro-line">メニューを選んでください ⋆˙⟡</p>
+            <p class="intro-line">メニューを選んでください ⋆</p>
             <div class="home-grid">
               <button id="go-message-btn" class="home-card" type="button">
-                <span class="home-icon">✉</span>
+                <svg class="ico home-ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <polyline points="3 7 12 13 21 7" />
+                </svg>
                 <span class="home-title">メッセージ</span>
                 <span class="home-sub">send / inbox / sent</span>
               </button>
 
               <button id="go-chat-btn" class="home-card" type="button">
-                <span class="home-icon">💬</span>
+                <svg class="ico home-ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
                 <span class="home-title">チャット</span>
                 <span class="home-sub">random 1on1 chat</span>
                 <span id="home-chat-badge" class="home-badge hidden">進行中 ⋆</span>
@@ -96,17 +102,32 @@
             </div>
           </section>
 
-          <!-- 2. メッセージ画面（元の3タブ構成そのまま） -->
+          <!-- 2. メッセージ画面 -->
           <section id="message-hub-view" class="hub-view hidden">
             <div class="sub-nav">
               <button class="pill-btn back-home-btn" type="button">← home</button>
-              <span class="sub-title">✉ message</span>
+              <span class="sub-title">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <polyline points="3 7 12 13 21 7" />
+                </svg>
+                message
+              </span>
             </div>
 
             <nav class="tabs">
-              <button class="app-tab active" data-target="send-view" type="button">✎ send</button>
-              <button class="app-tab" data-target="inbox-view" type="button">✉ inbox</button>
-              <button class="app-tab" data-target="sent-view" type="button">☁ sent</button>
+              <button class="app-tab active" data-target="send-view" type="button">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                send
+              </button>
+              <button class="app-tab" data-target="inbox-view" type="button">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
+                inbox
+              </button>
+              <button class="app-tab" data-target="sent-view" type="button">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                sent
+              </button>
             </nav>
 
             <!-- 送信フォーム -->
@@ -126,7 +147,10 @@
                 <div class="note-box">
                   <span class="tape" aria-hidden="true"></span>
                   <div class="note-head">
-                    <span>✎ message</span>
+                    <span>
+                      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                      message
+                    </span>
                     <span class="kaomoji">(｡•́︿•̀｡)</span>
                   </div>
                   <textarea
@@ -137,8 +161,8 @@
                     maxlength="1000"
                   ></textarea>
                   <div class="note-foot">
-                    <span class="anon-note">Send anonymously ⋆˙⟡</span>
-                    <button type="submit" class="primary-btn compact">send! ✉</button>
+                    <span class="anon-note">Send anonymously ⋆</span>
+                    <button type="submit" class="primary-btn compact">send!</button>
                   </div>
                 </div>
               </form>
@@ -147,7 +171,10 @@
             <!-- 受信箱 -->
             <section id="inbox-view" class="msg-tab-view hidden">
               <div class="view-header">
-                <h2>✉ inbox</h2>
+                <h2>
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
+                  inbox
+                </h2>
                 <button id="refresh-inbox-btn" class="pill-btn" type="button">↻ refresh</button>
               </div>
               <div id="inbox-list" class="message-list"></div>
@@ -156,7 +183,10 @@
             <!-- 送信履歴 -->
             <section id="sent-view" class="msg-tab-view hidden">
               <div class="view-header">
-                <h2>☁ sent history</h2>
+                <h2>
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  sent history
+                </h2>
                 <button id="refresh-sent-btn" class="pill-btn" type="button">↻ refresh</button>
               </div>
               <div id="sent-list" class="message-list"></div>
@@ -167,41 +197,46 @@
           <section id="random-view" class="hub-view hidden">
             <div class="sub-nav">
               <button class="pill-btn back-home-btn" type="button">← home</button>
-              <span class="sub-title">💬 random chat</span>
+              <span class="sub-title">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                random chat
+              </span>
             </div>
 
-            <!-- ロビー画面（待機開始 ＋ 過去履歴一覧） -->
+            <!-- ロビー画面 -->
             <div id="random-lobby">
               <div class="lobby-card">
-                <div class="lobby-title">💬 ランダムチャット</div>
+                <div class="lobby-title">ランダムチャット</div>
                 <p class="lobby-desc">
                   誰かと完全匿名で1対1チャットができます。<br />
-                  1時間で終了し、終了後に相手へ匿名メッセージを送れます ⋆˙⟡
+                  1時間で終了し、終了後に相手へ匿名メッセージを送れます ⋆
                 </p>
 
                 <div id="lobby-idle-controls">
-                  <button id="start-random-btn" class="primary-btn" type="button">相手を探す ⋆˙⟡</button>
+                  <button id="start-random-btn" class="primary-btn" type="button">相手を探す ⋆</button>
                 </div>
 
                 <div id="lobby-waiting-controls" class="waiting-box hidden">
-                  <div class="waiting-text">相手を探しています... ☁</div>
+                  <div class="waiting-text">相手を探しています...</div>
                   <button id="cancel-random-btn" class="pill-btn" type="button">キャンセル ×</button>
                 </div>
               </div>
 
               <div class="view-header" style="margin-top: 18px;">
-                <h2>☁ 過去のランダムチャット</h2>
+                <h2>過去のランダムチャット</h2>
                 <button id="refresh-rooms-btn" class="pill-btn" type="button">↻ refresh</button>
               </div>
               <div id="random-history-list" class="message-list"></div>
             </div>
 
-            <!-- チャットルーム画面（進行中 ＆ 過去ログ閲覧共通） -->
+            <!-- チャットルーム画面 -->
             <div id="random-room-panel" class="hidden">
               <div class="chat-box">
                 <div class="chat-head">
                   <div class="chat-head-left">
-                    <span>💬 anonymous</span>
+                    <span>anonymous</span>
                     <span id="chat-timer" class="timer-pill">60:00</span>
                   </div>
                   <div class="chat-head-actions">
@@ -212,7 +247,6 @@
 
                 <div id="chat-messages" class="chat-log"></div>
 
-                <!-- 会話中の入力欄 -->
                 <form id="chat-send-form" class="chat-input-area">
                   <input
                     id="chat-input"
@@ -224,9 +258,8 @@
                   <button type="submit" class="primary-btn compact">send</button>
                 </form>
 
-                <!-- 終了後：相手へ匿名メッセージ送信欄 -->
                 <div id="partner-dm-area" class="partner-dm-box hidden">
-                  <div class="partner-dm-head">✉ チャットが終了しました！この相手に匿名メッセージを送れます</div>
+                  <div class="partner-dm-head">チャットが終了しました。この相手に匿名メッセージを送れます</div>
                   <form id="partner-dm-form" class="clean-form">
                     <textarea
                       id="partner-dm-input"
@@ -235,7 +268,7 @@
                       maxlength="1000"
                       required
                     ></textarea>
-                    <button type="submit" class="primary-btn compact">匿名メッセージを送る ⋆˙⟡</button>
+                    <button type="submit" class="primary-btn compact">匿名メッセージを送る ⋆</button>
                   </form>
                 </div>
               </div>
@@ -244,9 +277,8 @@
 
         </main>
 
-        <!-- フッター -->
         <footer class="sheet-footer">
-          ( ⋆˙⟡ anonymous letterbox ⟡˙⋆ )
+          ( ⋆ anonymous letterbox ⋆ )
         </footer>
 
       </div>
@@ -258,7 +290,7 @@
     <div class="modal-backdrop" id="modal-backdrop"></div>
     <div class="modal-box">
       <div class="modal-head">
-        <span>☆ save image</span>
+        <span>save image</span>
         <button id="modal-close-btn" class="pill-btn" type="button">×</button>
       </div>
       <div class="modal-body">
@@ -269,6 +301,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
