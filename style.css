@@ -1,167 +1,721 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>anon-post ☆ 匿名メッセージ</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
-<body>
-  <div class="page-wrap">
-    <!-- 切手ミシン目＆四隅アクセント枠 -->
-    <div class="stamp-frame">
-      <div class="sheet">
+:root {
+  --bg: #eef3f8;
+  --grid: #dde6f0;
+  --blue: #8fa3b9;
+  --blue-dark: #6f849c;
+  --blue-mid: #c5d3e1;
+  --blue-soft: #e3ecf5;
+  --blue-pale: #f5f8fc;
+  --ink: #3c4654;
+  --muted: #768597;
+  --line: #cad7e4;
+  --white: #ffffff;
+  --danger: #b56172;
+  --danger-bg: #fdf2f4;
+  --ok: #4d7c73;
+  --ok-bg: #eef7f5;
 
-        <!-- ウィンドウ風トップバー -->
-        <header class="win-bar">
-          <div class="win-title">
-            <span class="win-icon">★</span>
-            <span>anon-post.com</span>
-          </div>
-          <div class="win-right" aria-hidden="true">
-            <span class="win-sub">_ □ ×</span>
-          </div>
-        </header>
+  --font-px: 'DotGothic16', monospace;
+  --font-ui: 'Zen Maru Gothic', sans-serif;
+}
 
-        <!-- ログイン中バー -->
-        <div id="user-bar" class="user-bar hidden">
-          <span class="user-info">
-            <span class="kaomoji">( &gt;_&lt; )</span>
-            <strong id="my-identity"></strong>
-          </span>
-          <button id="logout-btn" class="pill-btn" type="button">logout</button>
-        </div>
+* {
+  box-sizing: border-box;
+}
 
-        <!-- 細いピクセルエモ帯（1枚目＋4枚目風） -->
-        <div class="mood-strip" aria-hidden="true">
-          <span>☁</span>
-          <span>☼</span>
-          <span class="mood-text">i love you</span>
-          <span>☆</span>
-          <span>☁</span>
-        </div>
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 28px 14px 48px;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
 
-        <!-- ステータスメッセージ -->
-        <p id="status-message" class="status hidden"></p>
+.hidden {
+  display: none !important;
+}
 
-        <!-- 未ログイン時の画面 -->
-        <section id="auth-section" class="main-body">
-          <p class="intro-line">名前とタグで登録して、匿名でメッセージを送れます ⋆˙⟡</p>
+.page-wrap {
+  max-width: 580px;
+  margin: 0 auto;
+}
 
-          <div class="tabs">
-            <button id="tab-login" class="tab active" type="button">login</button>
-            <button id="tab-signup" class="tab" type="button">register +</button>
-          </div>
+/* 切手風フレーム ＋ 四隅アクセント */
+.stamp-frame {
+  padding: 13px;
+  border: 2px dashed var(--blue);
+  background-color: var(--white);
+  background-image:
+    linear-gradient(135deg, var(--blue-mid) 22px, transparent 22px),
+    linear-gradient(225deg, var(--blue-mid) 22px, transparent 22px),
+    linear-gradient(45deg, var(--blue-mid) 22px, transparent 22px),
+    linear-gradient(315deg, var(--blue-mid) 22px, transparent 22px);
+  box-shadow: 0 10px 28px rgba(82, 100, 122, 0.11);
+}
 
-          <form id="auth-form" class="clean-form">
-            <label>
-              <span class="label-pill">名前</span>
-              <input id="auth-name" type="text" placeholder="例：たろう" required maxlength="30" />
-            </label>
-            <label>
-              <span class="label-pill">タグ（#は自動付与）</span>
-              <input id="auth-tag" type="text" placeholder="例：#君に染まって仕舞えば" required maxlength="40" />
-            </label>
-            <label>
-              <span class="label-pill">パスワード（6文字以上）</span>
-              <input id="auth-password" type="password" placeholder="••••••" required minlength="6" />
-            </label>
-            <button id="auth-submit-btn" class="primary-btn" type="submit">login ⋆˙⟡</button>
-          </form>
-        </section>
+.sheet {
+  background: var(--white);
+  border: 2px solid var(--blue);
+}
 
-        <!-- ログイン後の画面 -->
-        <main id="app-section" class="main-body hidden">
-          <nav class="tabs">
-            <button class="app-tab active" data-target="send-view" type="button">✎ send</button>
-            <button class="app-tab" data-target="inbox-view" type="button">✉ inbox</button>
-            <button class="app-tab" data-target="sent-view" type="button">☁ sent</button>
-          </nav>
+/* ウィンドウバー */
+.win-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 14px;
+  background: var(--blue);
+  color: var(--white);
+  font-family: var(--font-px);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+}
 
-          <!-- 送信フォーム -->
-          <section id="send-view" class="view">
-            <form id="send-form" class="clean-form">
-              <div class="target-grid">
-                <label>
-                  <span class="label-pill">to: 名前</span>
-                  <input id="target-name" type="text" placeholder="相手の名前" required />
-                </label>
-                <label>
-                  <span class="label-pill">to: タグ</span>
-                  <input id="target-tag" type="text" placeholder="例：#恐怖心" required />
-                </label>
-              </div>
+.win-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
 
-              <!-- さりげないマステ1枚付きのノート枠 -->
-              <div class="note-box">
-                <span class="tape" aria-hidden="true"></span>
-                <div class="note-head">
-                  <span>✎ message</span>
-                  <span class="kaomoji">(｡•́︿•̀｡)</span>
-                </div>
-                <textarea
-                  id="message-content"
-                  rows="6"
-                  placeholder="ここに匿名メッセージを書く（1000文字まで）"
-                  required
-                  maxlength="1000"
-                ></textarea>
-                <div class="note-foot">
-                  <span class="anon-note">Send anonymously ⋆˙⟡</span>
-                  <button type="submit" class="primary-btn compact">send! ✉</button>
-                </div>
-              </div>
-            </form>
-          </section>
+.win-icon {
+  font-size: 0.85rem;
+}
 
-          <!-- 受信箱 -->
-          <section id="inbox-view" class="view hidden">
-            <div class="view-header">
-              <h2>✉ inbox</h2>
-              <button id="refresh-inbox-btn" class="pill-btn" type="button">↻ refresh</button>
-            </div>
-            <div id="inbox-list" class="message-list"></div>
-          </section>
+.win-sub {
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  opacity: 0.9;
+}
 
-          <!-- 送信履歴 -->
-          <section id="sent-view" class="view hidden">
-            <div class="view-header">
-              <h2>☁ sent history</h2>
-              <button id="refresh-sent-btn" class="pill-btn" type="button">↻ refresh</button>
-            </div>
-            <div id="sent-list" class="message-list"></div>
-          </section>
-        </main>
+/* ログイン中バー */
+.user-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--blue-pale);
+  border-bottom: 1.5px solid var(--line);
+  font-size: 0.84rem;
+}
 
-        <!-- フッター -->
-        <footer class="sheet-footer">
-          ( ⋆˙⟡ anonymous letterbox ⟡˙⋆ )
-        </footer>
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  word-break: break-all;
+}
 
-      </div>
-    </div>
-  </div>
+.kaomoji {
+  font-family: var(--font-px);
+  color: var(--blue-dark);
+}
 
-  <!-- 画像保存プレビューモーダル -->
-  <div id="image-modal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-backdrop" id="modal-backdrop"></div>
-    <div class="modal-box">
-      <div class="modal-head">
-        <span>☆ save image</span>
-        <button id="modal-close-btn" class="pill-btn" type="button">×</button>
-      </div>
-      <div class="modal-body">
-        <img id="preview-img" alt="生成されたメッセージ画像" />
-        <p class="save-tip">※スマホの場合は画像を長押ししても保存できます</p>
-        <a id="download-img-btn" class="primary-btn download-link" download="message.png">PNGで保存する</a>
-      </div>
-    </div>
-  </div>
+/* 細いピクセルエモ帯 */
+.mood-strip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 12px;
+  border-bottom: 1.5px solid var(--line);
+  font-family: var(--font-px);
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: none;
+  background-color: #fafcfe;
+  background-image:
+    linear-gradient(to right, #eaf0f6 1px, transparent 1px),
+    linear-gradient(to bottom, #eaf0f6 1px, transparent 1px);
+  background-size: 14px 14px;
+}
 
-  <script src="app.js"></script>
-</body>
-</html>
+.mood-text {
+  color: var(--ink);
+  letter-spacing: 0.12em;
+}
+
+/* ステータス通知 */
+.status {
+  margin: 14px 16px 0;
+  padding: 9px 12px;
+  font-size: 0.84rem;
+  font-family: var(--font-px);
+  border: 1.5px dashed currentColor;
+}
+
+.status.error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.status.success {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+/* メイン領域 */
+.main-body {
+  padding: 18px 16px 20px;
+}
+
+.intro-line {
+  margin: 0 0 14px;
+  font-size: 0.84rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* タブ */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.tabs button {
+  flex: 1;
+  padding: 7px 6px;
+  font-family: var(--font-px);
+  font-size: 0.82rem;
+  background: var(--blue-pale);
+  color: var(--muted);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tabs button:hover {
+  background: var(--blue-soft);
+  color: var(--ink);
+}
+
+.tabs button.active {
+  background: var(--blue);
+  color: var(--white);
+  border-color: var(--blue-dark);
+}
+
+/* フォーム */
+.clean-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.label-pill {
+  align-self: flex-start;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  font-family: var(--font-px);
+  font-size: 0.76rem;
+}
+
+input[type="text"],
+input[type="password"] {
+  width: 100%;
+  padding: 9px 11px;
+  font-size: 0.94rem;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  outline: none;
+}
+
+input:focus,
+textarea:focus {
+  border-color: var(--blue);
+}
+
+.target-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ノート風メッセージ枠 */
+.note-box {
+  position: relative;
+  margin-top: 4px;
+  border: 1.5px solid var(--blue);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 #dce6f0;
+}
+
+.tape {
+  position: absolute;
+  top: -8px;
+  right: 16px;
+  width: 56px;
+  height: 15px;
+  transform: rotate(14deg);
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(191, 208, 226, 0.7),
+    rgba(191, 208, 226, 0.7) 5px,
+    rgba(235, 242, 249, 0.82) 5px,
+    rgba(235, 242, 249, 0.82) 10px
+  );
+  border-left: 1px dotted rgba(120, 140, 160, 0.4);
+  border-right: 1px dotted rgba(120, 140, 160, 0.4);
+  pointer-events: none;
+}
+
+.note-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 12px;
+  background: var(--blue-pale);
+  border-bottom: 1.5px solid var(--line);
+  font-family: var(--font-px);
+  font-size: 0.78rem;
+  color: var(--blue-dark);
+}
+
+.note-box textarea,
+.partner-dm-box textarea {
+  width: 100%;
+  border: none;
+  padding: 12px;
+  font-size: 0.94rem;
+  line-height: 1.75;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  resize: vertical;
+  outline: none;
+  background-color: var(--white);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 26px,
+    #f0f4f8 26px,
+    #f0f4f8 27px
+  );
+}
+
+.note-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: #fafcfe;
+  border-top: 1.5px dashed var(--line);
+}
+
+.anon-note {
+  font-family: var(--font-px);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* ボタン類 */
+.primary-btn {
+  padding: 9px 16px;
+  background: var(--blue);
+  color: var(--white);
+  border: 1.5px solid var(--blue-dark);
+  border-radius: 4px;
+  font-family: var(--font-px);
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 2px 2px 0 #d5e0ec;
+}
+
+.primary-btn.compact {
+  padding: 6px 16px;
+  font-size: 0.84rem;
+}
+
+.primary-btn:hover {
+  background: var(--blue-dark);
+}
+
+.pill-btn {
+  background: var(--white);
+  color: var(--blue-dark);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-family: var(--font-px);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.pill-btn:hover {
+  background: var(--blue-soft);
+}
+
+/* 受信箱・送信履歴 */
+.view-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px dashed var(--line);
+}
+
+.view-header h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-family: var(--font-px);
+  font-weight: normal;
+  color: var(--ink);
+}
+
+.message-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.card {
+  border: 1.5px solid var(--blue);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 2px 2px 0 #e1e9f2;
+}
+
+.card-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--blue-pale);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-px);
+  font-size: 0.74rem;
+  color: var(--blue-dark);
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.card-body {
+  padding: 10px 12px;
+  color: var(--ink);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background-image: radial-gradient(#e4ecf4 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.save-btn {
+  background: var(--white);
+  color: var(--blue-dark);
+  border: 1px solid var(--blue);
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-family: var(--font-px);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.save-btn:hover {
+  background: var(--blue-soft);
+}
+
+.delete-btn {
+  background: var(--white);
+  color: var(--danger);
+  border: 1px solid #e2bec6;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-family: var(--font-px);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.delete-btn:hover {
+  background: var(--danger-bg);
+}
+
+/* ------------------------------------------- */
+/* ランダムチャット用スタイル                   */
+/* ------------------------------------------- */
+.lobby-card {
+  border: 1.5px solid var(--blue);
+  border-radius: 4px;
+  padding: 16px;
+  background: var(--blue-pale);
+  text-align: center;
+  box-shadow: 2px 2px 0 #dce6f0;
+}
+
+.lobby-title {
+  font-family: var(--font-px);
+  font-size: 1rem;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.lobby-desc {
+  margin: 0 0 14px;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.waiting-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.waiting-text {
+  font-family: var(--font-px);
+  font-size: 0.88rem;
+  color: var(--blue-dark);
+}
+
+.chat-box {
+  border: 1.5px solid var(--blue);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 #dce6f0;
+}
+
+.chat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--blue-pale);
+  border-bottom: 1.5px solid var(--line);
+  font-family: var(--font-px);
+  font-size: 0.78rem;
+  color: var(--blue-dark);
+}
+
+.chat-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timer-pill {
+  background: var(--white);
+  border: 1px solid var(--blue);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.74rem;
+  color: var(--ink);
+}
+
+.chat-log {
+  height: 310px;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background-color: var(--white);
+  background-image: radial-gradient(#e4ecf4 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.chat-sys {
+  align-self: center;
+  font-family: var(--font-px);
+  font-size: 0.74rem;
+  color: var(--muted);
+  background: var(--blue-pale);
+  border: 1px dashed var(--line);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin: 4px 0;
+}
+
+.bubble-row {
+  display: flex;
+  flex-direction: column;
+  max-width: 82%;
+}
+
+.bubble-row.me {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.bubble-row.partner {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.bubble-label {
+  font-family: var(--font-px);
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.bubble {
+  padding: 8px 11px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.bubble-row.me .bubble {
+  background: var(--blue-soft);
+  border: 1.5px solid var(--blue);
+  color: var(--ink);
+}
+
+.bubble-row.partner .bubble {
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+}
+
+.chat-input-area {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  background: var(--blue-pale);
+  border-top: 1.5px solid var(--line);
+}
+
+.chat-input-area input {
+  flex: 1;
+}
+
+.partner-dm-box {
+  padding: 12px;
+  background: var(--blue-pale);
+  border-top: 1.5px dashed var(--blue);
+}
+
+.partner-dm-head {
+  font-family: var(--font-px);
+  font-size: 0.78rem;
+  color: var(--blue-dark);
+  margin-bottom: 8px;
+}
+
+.partner-dm-box textarea {
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+}
+
+/* フッター */
+.sheet-footer {
+  padding: 9px;
+  text-align: center;
+  border-top: 1.5px solid var(--line);
+  background: var(--blue-pale);
+  font-family: var(--font-px);
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+/* 画像保存モーダル */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(60, 70, 84, 0.45);
+}
+
+.modal-box {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  background: var(--white);
+  border: 2px solid var(--blue);
+  box-shadow: 0 12px 30px rgba(45, 58, 75, 0.25);
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 12px;
+  background: var(--blue);
+  color: var(--white);
+  font-family: var(--font-px);
+  font-size: 0.85rem;
+}
+
+.modal-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-body img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  display: block;
+}
+
+.save-tip {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.download-link {
+  width: 100%;
+  display: block;
+}
+
+@media (max-width: 520px) {
+  body {
+    padding: 16px 10px 36px;
+  }
+  .target-grid {
+    grid-template-columns: 1fr;
+  }
+  .tabs button {
+    font-size: 0.75rem;
+    padding: 7px 4px;
+  }
+}
