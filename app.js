@@ -1,0 +1,295 @@
+const SUPABASE_URL = 'https://ajczkezrblttltecgycu.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_uwZlR0DHBAIczEQvRBCtPw_bJO7HIYI';
+
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// DOM要素
+const statusEl = document.getElementById('status-message');
+const userBar = document.getElementById('user-bar');
+const myIdentityEl = document.getElementById('my-identity');
+const authSection = document.getElementById('auth-section');
+const appSection = document.getElementById('app-section');
+
+const tabLogin = document.getElementById('tab-login');
+const tabSignup = document.getElementById('tab-signup');
+const authForm = document.getElementById('auth-form');
+const authSubmitBtn = document.getElementById('auth-submit-btn');
+
+const sendForm = document.getElementById('send-form');
+const inboxList = document.getElementById('inbox-list');
+const sentList = document.getElementById('sent-list');
+
+let authMode = 'login'; // 'login' | 'signup'
+
+// ステータス表示
+function showStatus(msg, type = 'success') {
+  statusEl.textContent = msg;
+  statusEl.className = `status ${type}`;
+  statusEl.classList.remove('hidden');
+}
+
+function clearStatus() {
+  statusEl.classList.add('hidden');
+}
+
+// タグ正規化（先頭の#・＃を揃えて必ず半角#を1つ付ける）
+function normalizeTag(raw) {
+  const cleaned = raw.trim().replace(/^[#＃]+/, '');
+  return cleaned ? `#${cleaned}` : '';
+}
+
+// 日本語の名前＋タグから一意なダミーメールアドレスを生成
+async function makeDummyEmail(name, tag) {
+  if (!window.crypto || !window.crypto.subtle) {
+    throw new Error('HTTPS環境（GitHub Pagesなど）またはlocalhostで開いてください。');
+  }
+  const raw = `${name.trim()}\0${normalizeTag(tag)}`;
+  const bytes = new TextEncoder().encode(raw);
+  const hashBuffer = await window.crypto.subtle.digest('SHA-256', bytes);
+  const hashHex = Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `u_${hashHex.slice(0, 40)}@anonmsg.example.com`;
+}
+
+// 日時フォーマット
+function formatDate(iso) {
+  return new Date(iso).toLocaleString('ja-JP');
+}
+
+// 認証タブ切り替え
+tabLogin.addEventListener('click', () => {
+  authMode = 'login';
+  tabLogin.classList.add('active');
+  tabSignup.classList.remove('active');
+  authSubmitBtn.textContent = 'login ⋆˙⟡';
+  clearStatus();
+});
+
+tabSignup.addEventListener('click', () => {
+  authMode = 'signup';
+  tabSignup.classList.add('active');
+  tabLogin.classList.remove('active');
+  authSubmitBtn.textContent = 'register ⋆˙⟡';
+  clearStatus();
+});
+
+// ログイン / 新規登録処理
+authForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearStatus();
+
+  const name = document.getElementById('auth-name').value.trim();
+  const tag = normalizeTag(document.getElementById('auth-tag').value);
+  const password = document.getElementById('auth-password').value;
+
+  if (!name || !tag) {
+    showStatus('名前とタグを正しく入力してください。', 'error');
+    return;
+  }
+
+  try {
+    const email = await makeDummyEmail(name, tag);
+
+    if (authMode === 'signup') {
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { name, tag } },
+      });
+      if (error) throw error;
+      if (data.user && !data.session) {
+        showStatus('登録に失敗しました。Supabaseで「Confirm email」をOFFにしてください。', 'error');
+        return;
+      }
+      showStatus(`「${name} ${tag}」で登録しました！`);
+    } else {
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      showStatus('ログインしました。');
+    }
+
+    authForm.reset();
+    await refreshSessionUI();
+  } catch (err) {
+    const msg = err.message.includes('already registered')
+      ? 'その名前とタグの組み合わせは既に使われています。'
+      : err.message.includes('Invalid login')
+      ? '名前・タグ、またはパスワードが間違っています。'
+      : err.message;
+    showStatus(msg, 'error');
+  }
+});
+
+// ログアウト
+document.getElementById('logout-btn').addEventListener('click', async () => {
+  await supabaseClient.auth.signOut();
+  clearStatus();
+  await refreshSessionUI();
+});
+
+// アプリ内タブ切り替え
+document.querySelectorAll('.app-tab').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.app-tab').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach((v) => v.classList.add('hidden'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.target).classList.remove('hidden');
+
+    if (btn.dataset.target === 'inbox-view') loadInbox();
+    if (btn.dataset.target === 'sent-view') loadSentHistory();
+  });
+});
+
+// 匿名メッセージ送信
+sendForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearStatus();
+
+  const targetName = document.getElementById('target-name').value.trim();
+  const targetTag = normalizeTag(document.getElementById('target-tag').value);
+  const content = document.getElementById('message-content').value.trim();
+
+  if (!targetName || !targetTag || !content) {
+    showStatus('すべての項目を入力してください。', 'error');
+    return;
+  }
+
+  const { error } = await supabaseClient.rpc('send_anonymous_message', {
+    target_name: targetName,
+    target_tag: targetTag,
+    message_content: content,
+  });
+
+  if (error) {
+    showStatus(error.message, 'error');
+    return;
+  }
+
+  sendForm.reset();
+  showStatus(`${targetName} (${targetTag}) に匿名メッセージを送信しました！`);
+});
+
+// 受信箱の読み込み
+async function loadInbox() {
+  inboxList.textContent = '読み込み中...';
+  const { data, error } = await supabaseClient
+    .from('inbox_messages')
+    .select('id, content, created_at')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    inboxList.textContent = '読み込みに失敗しました。';
+    return;
+  }
+  if (data.length === 0) {
+    inboxList.textContent = 'まだメッセージはありません。';
+    return;
+  }
+
+  inboxList.textContent = '';
+  data.forEach((item) => {
+    const card = createMessageCard({
+      metaText: `受信: ${formatDate(item.created_at)}`,
+      bodyText: item.content,
+      onDelete: async () => {
+        await supabaseClient.from('inbox_messages').delete().eq('id', item.id);
+        loadInbox();
+      },
+    });
+    inboxList.appendChild(card);
+  });
+}
+
+// 送信履歴の読み込み
+async function loadSentHistory() {
+  sentList.textContent = '読み込み中...';
+  const { data, error } = await supabaseClient
+    .from('sent_histories')
+    .select('id, recipient_name, recipient_tag, content, created_at')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    sentList.textContent = '読み込みに失敗しました。';
+    return;
+  }
+  if (data.length === 0) {
+    sentList.textContent = '送信履歴はまだありません。';
+    return;
+  }
+
+  sentList.textContent = '';
+  data.forEach((item) => {
+    const card = createMessageCard({
+      metaText: `宛先: ${item.recipient_name} ${item.recipient_tag} ｜ ${formatDate(item.created_at)}`,
+      bodyText: item.content,
+      onDelete: async () => {
+        await supabaseClient.from('sent_histories').delete().eq('id', item.id);
+        loadSentHistory();
+      },
+    });
+    sentList.appendChild(card);
+  });
+}
+
+// カードDOM生成（XSS対策のため必ずtextContentを使用）
+function createMessageCard({ metaText, bodyText, onDelete }) {
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  const meta = document.createElement('div');
+  meta.className = 'card-meta';
+
+  const metaSpan = document.createElement('span');
+  metaSpan.textContent = metaText;
+
+  const delBtn = document.createElement('button');
+  delBtn.className = 'delete-btn';
+  delBtn.type = 'button';
+  delBtn.textContent = '削除';
+  delBtn.addEventListener('click', onDelete);
+
+  meta.appendChild(metaSpan);
+  meta.appendChild(delBtn);
+
+  const body = document.createElement('div');
+  body.className = 'card-body';
+  body.textContent = bodyText;
+
+  card.appendChild(meta);
+  card.appendChild(body);
+  return card;
+}
+
+document.getElementById('refresh-inbox-btn').addEventListener('click', loadInbox);
+document.getElementById('refresh-sent-btn').addEventListener('click', loadSentHistory);
+
+// ログイン状態に応じた画面切り替え
+async function refreshSessionUI() {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+
+  if (session) {
+    authSection.classList.add('hidden');
+    appSection.classList.remove('hidden');
+    userBar.classList.remove('hidden');
+
+    const { data: profile } = await supabaseClient
+      .from('profiles')
+      .select('name, tag')
+      .eq('id', session.user.id)
+      .single();
+
+    if (profile) {
+      myIdentityEl.textContent = `${profile.name} ${profile.tag}`;
+    }
+    loadInbox();
+    loadSentHistory();
+  } else {
+    authSection.classList.remove('hidden');
+    appSection.classList.add('hidden');
+    userBar.classList.add('hidden');
+    myIdentityEl.textContent = '';
+  }
+}
+
+refreshSessionUI();
