@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>anon-post ☆ 匿名メッセージ</title>
+  <title>anon-post ☆ 匿名メッセージ＆チャット</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -12,7 +12,6 @@
 </head>
 <body>
   <div class="page-wrap">
-    <!-- 切手ミシン目＆四隅アクセント枠 -->
     <div class="stamp-frame">
       <div class="sheet">
 
@@ -36,7 +35,7 @@
           <button id="logout-btn" class="pill-btn" type="button">logout</button>
         </div>
 
-        <!-- 細いピクセルエモ帯（1枚目＋4枚目風） -->
+        <!-- 細いピクセルエモ帯 -->
         <div class="mood-strip" aria-hidden="true">
           <span>☁</span>
           <span>☼</span>
@@ -50,7 +49,7 @@
 
         <!-- 未ログイン時の画面 -->
         <section id="auth-section" class="main-body">
-          <p class="intro-line">名前とタグで登録して、匿名でメッセージを送れます ⋆˙⟡</p>
+          <p class="intro-line">名前とタグで登録して、匿名メッセージ＆チャット ⋆˙⟡</p>
 
           <div class="tabs">
             <button id="tab-login" class="tab active" type="button">login</button>
@@ -80,6 +79,7 @@
             <button class="app-tab active" data-target="send-view" type="button">✎ send</button>
             <button class="app-tab" data-target="inbox-view" type="button">✉ inbox</button>
             <button class="app-tab" data-target="sent-view" type="button">☁ sent</button>
+            <button class="app-tab" data-target="random-view" type="button">💬 random</button>
           </nav>
 
           <!-- 送信フォーム -->
@@ -96,7 +96,6 @@
                 </label>
               </div>
 
-              <!-- さりげないマステ1枚付きのノート枠 -->
               <div class="note-box">
                 <span class="tape" aria-hidden="true"></span>
                 <div class="note-head">
@@ -134,6 +133,80 @@
               <button id="refresh-sent-btn" class="pill-btn" type="button">↻ refresh</button>
             </div>
             <div id="sent-list" class="message-list"></div>
+          </section>
+
+          <!-- ランダムチャット -->
+          <section id="random-view" class="view hidden">
+            <!-- ロビー画面（待機開始 ＋ 過去履歴一覧） -->
+            <div id="random-lobby">
+              <div class="lobby-card">
+                <div class="lobby-title">💬 ランダムチャット</div>
+                <p class="lobby-desc">
+                  誰かと完全匿名で1対1チャットができます。<br />
+                  1時間で終了し、終了後に相手へ匿名メッセージを送れます ⋆˙⟡
+                </p>
+
+                <div id="lobby-idle-controls">
+                  <button id="start-random-btn" class="primary-btn" type="button">相手を探す ⋆˙⟡</button>
+                </div>
+
+                <div id="lobby-waiting-controls" class="waiting-box hidden">
+                  <div class="waiting-text">相手を探しています... ☁</div>
+                  <button id="cancel-random-btn" class="pill-btn" type="button">キャンセル ×</button>
+                </div>
+              </div>
+
+              <div class="view-header" style="margin-top: 18px;">
+                <h2>☁ 過去のランダムチャット</h2>
+                <button id="refresh-rooms-btn" class="pill-btn" type="button">↻ refresh</button>
+              </div>
+              <div id="random-history-list" class="message-list"></div>
+            </div>
+
+            <!-- チャットルーム画面（進行中 ＆ 過去ログ閲覧共通） -->
+            <div id="random-room-panel" class="hidden">
+              <div class="chat-box">
+                <div class="chat-head">
+                  <div class="chat-head-left">
+                    <span>💬 anonymous</span>
+                    <span id="chat-timer" class="timer-pill">60:00</span>
+                  </div>
+                  <div class="chat-head-actions">
+                    <button id="end-chat-btn" class="delete-btn" type="button">終了する</button>
+                    <button id="back-to-lobby-btn" class="pill-btn hidden" type="button">← 一覧へ</button>
+                  </div>
+                </div>
+
+                <div id="chat-messages" class="chat-log"></div>
+
+                <!-- 会話中の入力欄 -->
+                <form id="chat-send-form" class="chat-input-area">
+                  <input
+                    id="chat-input"
+                    type="text"
+                    placeholder="メッセージを入力（500文字まで）"
+                    maxlength="500"
+                    required
+                  />
+                  <button type="submit" class="primary-btn compact">send</button>
+                </form>
+
+                <!-- 終了後：相手へ匿名メッセージ送信欄 -->
+                <div id="partner-dm-area" class="partner-dm-box hidden">
+                  <div class="partner-dm-head">✉ チャットが終了しました！この相手に匿名メッセージを送れます</div>
+                  <form id="partner-dm-form" class="clean-form">
+                    <textarea
+                      id="partner-dm-input"
+                      rows="3"
+                      placeholder="相手の名前・タグが分からなくても、そのまま受信箱に届きます（1000文字まで）"
+                      maxlength="1000"
+                      required
+                    ></textarea>
+                    <button type="submit" class="primary-btn compact">匿名メッセージを送る ⋆˙⟡</button>
+                  </form>
+                </div>
+              </div>
+            </div>
           </section>
         </main>
 
