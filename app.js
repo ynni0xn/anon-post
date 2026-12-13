@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://ajczkezrblttltecgycu.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_uwZlR0DHBAIczEQvRBCtPw_bJO7HIYI';
 // ▼ ご自身の VAPID_PUBLIC_KEY_FOR_APP_JS に書き換えてください
-const VAPID_PUBLIC_KEY = 'ここにVAPID_PUBLIC_KEY_FOR_APP_JSを貼り付け';
+const VAPID_PUBLIC_KEY = 'BMIkflo_ENBatNWYVEXFF4PH8q-9P3k5_Itf36_yNcEVGLLsMEyJylUCtQlgqHvvyvoBm-Wu0Np03Zp3YKqJODw';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
