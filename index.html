@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -32,7 +32,7 @@
           </div>
         </header>
 
-        <!-- ログイン中バー（通知ON/OFFボタン付き） -->
+        <!-- ログイン中バー -->
         <div id="user-bar" class="user-bar hidden">
           <span class="user-info">
             <span class="kaomoji">( &gt;_&lt; )</span>
@@ -77,8 +77,11 @@
               <input id="auth-name" type="text" placeholder="例：たろう" required maxlength="30" />
             </label>
             <label>
-              <span class="label-pill">タグ（#は自動付与）</span>
-              <input id="auth-tag" type="text" placeholder="例：#君に染まって仕舞えば" required maxlength="40" />
+              <span class="label-pill">自タグ</span>
+              <div class="tag-input-wrap">
+                <span class="tag-prefix" aria-hidden="true">#</span>
+                <input id="auth-tag" type="text" placeholder="自タグを入力" required maxlength="40" />
+              </div>
             </label>
             <label>
               <span class="label-pill">パスワード（6文字以上）</span>
@@ -152,7 +155,10 @@
                   </label>
                   <label>
                     <span class="label-pill">to: タグ</span>
-                    <input id="target-tag" type="text" placeholder="例：#恐怖心" required />
+                    <div class="tag-input-wrap">
+                      <span class="tag-prefix" aria-hidden="true">#</span>
+                      <input id="target-tag" type="text" placeholder="相手のタグを入力" required maxlength="40" />
+                    </div>
                   </label>
                 </div>
 
