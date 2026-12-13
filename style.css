@@ -113,6 +113,18 @@ body {
   font-size: 0.84rem;
 }
 
+.user-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pill-btn.active-notify {
+  background: var(--blue);
+  color: var(--white);
+  border-color: var(--blue-dark);
+}
+
 .user-info {
   display: flex;
   align-items: center;
