@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>anon-post ☆ 匿名メッセージ＆チャット</title>
+  <title>anon-post ☆ 匿名メッセージ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -12,6 +12,7 @@
 </head>
 <body>
   <div class="page-wrap">
+    <!-- 切手ミシン目＆四隅アクセント枠 -->
     <div class="stamp-frame">
       <div class="sheet">
 
@@ -49,7 +50,7 @@
 
         <!-- 未ログイン時の画面 -->
         <section id="auth-section" class="main-body">
-          <p class="intro-line">名前とタグで登録して、匿名メッセージ＆チャット ⋆˙⟡</p>
+          <p class="intro-line">名前とタグで登録して、匿名でメッセージやチャットができます ⋆˙⟡</p>
 
           <div class="tabs">
             <button id="tab-login" class="tab active" type="button">login</button>
@@ -75,68 +76,100 @@
 
         <!-- ログイン後の画面 -->
         <main id="app-section" class="main-body hidden">
-          <nav class="tabs">
-            <button class="app-tab active" data-target="send-view" type="button">✎ send</button>
-            <button class="app-tab" data-target="inbox-view" type="button">✉ inbox</button>
-            <button class="app-tab" data-target="sent-view" type="button">☁ sent</button>
-            <button class="app-tab" data-target="random-view" type="button">💬 random</button>
-          </nav>
 
-          <!-- 送信フォーム -->
-          <section id="send-view" class="view">
-            <form id="send-form" class="clean-form">
-              <div class="target-grid">
-                <label>
-                  <span class="label-pill">to: 名前</span>
-                  <input id="target-name" type="text" placeholder="相手の名前" required />
-                </label>
-                <label>
-                  <span class="label-pill">to: タグ</span>
-                  <input id="target-tag" type="text" placeholder="例：#恐怖心" required />
-                </label>
-              </div>
+          <!-- 1. ホームメニュー画面（メッセージ / チャット） -->
+          <section id="home-view" class="hub-view">
+            <p class="intro-line">メニューを選んでください ⋆˙⟡</p>
+            <div class="home-grid">
+              <button id="go-message-btn" class="home-card" type="button">
+                <span class="home-icon">✉</span>
+                <span class="home-title">メッセージ</span>
+                <span class="home-sub">send / inbox / sent</span>
+              </button>
 
-              <div class="note-box">
-                <span class="tape" aria-hidden="true"></span>
-                <div class="note-head">
-                  <span>✎ message</span>
-                  <span class="kaomoji">(｡•́︿•̀｡)</span>
-                </div>
-                <textarea
-                  id="message-content"
-                  rows="6"
-                  placeholder="ここに匿名メッセージを書く（1000文字まで）"
-                  required
-                  maxlength="1000"
-                ></textarea>
-                <div class="note-foot">
-                  <span class="anon-note">Send anonymously ⋆˙⟡</span>
-                  <button type="submit" class="primary-btn compact">send! ✉</button>
-                </div>
-              </div>
-            </form>
-          </section>
-
-          <!-- 受信箱 -->
-          <section id="inbox-view" class="view hidden">
-            <div class="view-header">
-              <h2>✉ inbox</h2>
-              <button id="refresh-inbox-btn" class="pill-btn" type="button">↻ refresh</button>
+              <button id="go-chat-btn" class="home-card" type="button">
+                <span class="home-icon">💬</span>
+                <span class="home-title">チャット</span>
+                <span class="home-sub">random 1on1 chat</span>
+                <span id="home-chat-badge" class="home-badge hidden">進行中 ⋆</span>
+              </button>
             </div>
-            <div id="inbox-list" class="message-list"></div>
           </section>
 
-          <!-- 送信履歴 -->
-          <section id="sent-view" class="view hidden">
-            <div class="view-header">
-              <h2>☁ sent history</h2>
-              <button id="refresh-sent-btn" class="pill-btn" type="button">↻ refresh</button>
+          <!-- 2. メッセージ画面（元の3タブ構成そのまま） -->
+          <section id="message-hub-view" class="hub-view hidden">
+            <div class="sub-nav">
+              <button class="pill-btn back-home-btn" type="button">← home</button>
+              <span class="sub-title">✉ message</span>
             </div>
-            <div id="sent-list" class="message-list"></div>
+
+            <nav class="tabs">
+              <button class="app-tab active" data-target="send-view" type="button">✎ send</button>
+              <button class="app-tab" data-target="inbox-view" type="button">✉ inbox</button>
+              <button class="app-tab" data-target="sent-view" type="button">☁ sent</button>
+            </nav>
+
+            <!-- 送信フォーム -->
+            <section id="send-view" class="msg-tab-view">
+              <form id="send-form" class="clean-form">
+                <div class="target-grid">
+                  <label>
+                    <span class="label-pill">to: 名前</span>
+                    <input id="target-name" type="text" placeholder="相手の名前" required />
+                  </label>
+                  <label>
+                    <span class="label-pill">to: タグ</span>
+                    <input id="target-tag" type="text" placeholder="例：#恐怖心" required />
+                  </label>
+                </div>
+
+                <div class="note-box">
+                  <span class="tape" aria-hidden="true"></span>
+                  <div class="note-head">
+                    <span>✎ message</span>
+                    <span class="kaomoji">(｡•́︿•̀｡)</span>
+                  </div>
+                  <textarea
+                    id="message-content"
+                    rows="6"
+                    placeholder="ここに匿名メッセージを書く（1000文字まで）"
+                    required
+                    maxlength="1000"
+                  ></textarea>
+                  <div class="note-foot">
+                    <span class="anon-note">Send anonymously ⋆˙⟡</span>
+                    <button type="submit" class="primary-btn compact">send! ✉</button>
+                  </div>
+                </div>
+              </form>
+            </section>
+
+            <!-- 受信箱 -->
+            <section id="inbox-view" class="msg-tab-view hidden">
+              <div class="view-header">
+                <h2>✉ inbox</h2>
+                <button id="refresh-inbox-btn" class="pill-btn" type="button">↻ refresh</button>
+              </div>
+              <div id="inbox-list" class="message-list"></div>
+            </section>
+
+            <!-- 送信履歴 -->
+            <section id="sent-view" class="msg-tab-view hidden">
+              <div class="view-header">
+                <h2>☁ sent history</h2>
+                <button id="refresh-sent-btn" class="pill-btn" type="button">↻ refresh</button>
+              </div>
+              <div id="sent-list" class="message-list"></div>
+            </section>
           </section>
 
-          <!-- ランダムチャット -->
-          <section id="random-view" class="view hidden">
+          <!-- 3. ランダムチャット画面 -->
+          <section id="random-view" class="hub-view hidden">
+            <div class="sub-nav">
+              <button class="pill-btn back-home-btn" type="button">← home</button>
+              <span class="sub-title">💬 random chat</span>
+            </div>
+
             <!-- ロビー画面（待機開始 ＋ 過去履歴一覧） -->
             <div id="random-lobby">
               <div class="lobby-card">
@@ -208,6 +241,7 @@
               </div>
             </div>
           </section>
+
         </main>
 
         <!-- フッター -->
