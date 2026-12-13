@@ -25,8 +25,10 @@ const appSection = document.getElementById('app-section');
 
 const settingsModal = document.getElementById('settings-modal');
 const settingsIdentityEl = document.getElementById('settings-identity');
-const pushToggleBtn = document.getElementById('push-toggle-btn');
-const pushToggleLabel = document.getElementById('push-toggle-label');
+const pushPersonalBtn = document.getElementById('push-personal-btn');
+const pushPersonalLabel = document.getElementById('push-personal-label');
+const pushTopicBtn = document.getElementById('push-topic-btn');
+const pushTopicLabel = document.getElementById('push-topic-label');
 const pushStateDescEl = document.getElementById('push-state-desc');
 const pwaInstallBtn = document.getElementById('pwa-install-btn');
 
@@ -40,11 +42,16 @@ const authSubmitBtn = document.getElementById('auth-submit-btn');
 const homeView = document.getElementById('home-view');
 const messageHubView = document.getElementById('message-hub-view');
 const randomView = document.getElementById('random-view');
+const topicView = document.getElementById('topic-view');
 const homeChatBadge = document.getElementById('home-chat-badge');
 
 const sendForm = document.getElementById('send-form');
 const inboxList = document.getElementById('inbox-list');
 const sentList = document.getElementById('sent-list');
+
+const topicForm = document.getElementById('topic-form');
+const topicContentInput = document.getElementById('topic-content');
+const topicList = document.getElementById('topic-list');
 
 const imageModal = document.getElementById('image-modal');
 const previewImg = document.getElementById('preview-img');
@@ -69,6 +76,7 @@ let authMode = 'login';
 let currentUserId = null;
 let currentProfile = { name: '', tag: '' };
 let deferredInstallPrompt = null;
+let pushPrefs = { personal: false, topic: false };
 
 let serverTimeOffsetMs = 0;
 let isWaitingForMatch = false;
@@ -141,7 +149,7 @@ function getServerNowMs() {
 }
 
 // --------------------------------------------------
-// 設定モーダル ＆ PWAインストール・Push通知
+// 設定モーダル ＆ 個別Push通知（自分宛て / 話題提供）
 // --------------------------------------------------
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
@@ -187,21 +195,39 @@ async function getSwRegistration() {
   return navigator.serviceWorker.ready;
 }
 
+function renderPushToggleButtons() {
+  if (pushPrefs.personal) {
+    pushPersonalLabel.textContent = 'ON';
+    pushPersonalBtn.classList.add('active-notify');
+  } else {
+    pushPersonalLabel.textContent = 'OFF';
+    pushPersonalBtn.classList.remove('active-notify');
+  }
+
+  if (pushPrefs.topic) {
+    pushTopicLabel.textContent = 'ON';
+    pushTopicBtn.classList.add('active-notify');
+  } else {
+    pushTopicLabel.textContent = 'OFF';
+    pushTopicBtn.classList.remove('active-notify');
+  }
+}
+
 async function updatePushButtonUI() {
   const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
   if (isIos && !isStandalone) {
-    pushToggleLabel.textContent = 'OFF';
-    pushToggleBtn.classList.remove('active-notify');
+    pushPrefs = { personal: false, topic: false };
+    renderPushToggleButtons();
     pushStateDescEl.textContent = 'iPhoneは下のガイド手順でホーム画面に追加後にONにできます';
     return;
   }
 
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-    pushToggleLabel.textContent = '非対応';
-    pushToggleBtn.classList.remove('active-notify');
+    pushPrefs = { personal: false, topic: false };
+    renderPushToggleButtons();
     pushStateDescEl.textContent = 'このブラウザはPush通知に対応していません';
     return;
   }
@@ -209,22 +235,37 @@ async function updatePushButtonUI() {
   try {
     const reg = await getSwRegistration();
     const sub = await reg.pushManager.getSubscription();
-    if (sub && Notification.permission === 'granted') {
-      pushToggleLabel.textContent = 'ON';
-      pushToggleBtn.classList.add('active-notify');
-      pushStateDescEl.textContent = '通知はONです（押すと解除できます）';
-    } else {
-      pushToggleLabel.textContent = 'OFF';
-      pushToggleBtn.classList.remove('active-notify');
-      pushStateDescEl.textContent = '新しいメッセージが届いた時に通知します';
+    if (!sub || Notification.permission !== 'granted' || !currentUserId) {
+      pushPrefs = { personal: false, topic: false };
+      renderPushToggleButtons();
+      pushStateDescEl.textContent = '受け取りたい通知をそれぞれON/OFFできます';
+      return;
     }
+
+    const { data } = await supabaseClient
+      .from('push_subscriptions')
+      .select('notify_personal, notify_topic')
+      .eq('endpoint', sub.endpoint)
+      .eq('user_id', currentUserId)
+      .maybeSingle();
+
+    if (data) {
+      pushPrefs = {
+        personal: Boolean(data.notify_personal),
+        topic: Boolean(data.notify_topic),
+      };
+    } else {
+      pushPrefs = { personal: false, topic: false };
+    }
+    renderPushToggleButtons();
+    pushStateDescEl.textContent = '受け取りたい通知をそれぞれON/OFFできます';
   } catch (_) {
-    pushToggleLabel.textContent = 'OFF';
-    pushToggleBtn.classList.remove('active-notify');
+    pushPrefs = { personal: false, topic: false };
+    renderPushToggleButtons();
   }
 }
 
-pushToggleBtn.addEventListener('click', async () => {
+async function togglePushPref(kind) {
   clearStatus();
 
   const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
@@ -244,26 +285,30 @@ pushToggleBtn.addEventListener('click', async () => {
 
   try {
     const reg = await getSwRegistration();
-    const existing = await reg.pushManager.getSubscription();
+    let sub = await reg.pushManager.getSubscription();
 
-    if (existing && Notification.permission === 'granted') {
-      await supabaseClient.from('push_subscriptions').delete().eq('endpoint', existing.endpoint);
-      await existing.unsubscribe();
-      await updatePushButtonUI();
-      showStatus('通知をOFFにしました。');
+    const nextPrefs = { ...pushPrefs, [kind]: !pushPrefs[kind] };
+
+    if (nextPrefs[kind]) {
+      // ONにする場合：まだ許可・購読がなければ取得
+      if (Notification.permission !== 'granted') {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          showStatus('通知が拒否されました。ブラウザの設定から許可してください。', 'error');
+          return;
+        }
+      }
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+        });
+      }
+    } else if (!sub) {
+      pushPrefs = nextPrefs;
+      renderPushToggleButtons();
       return;
     }
-
-    const perm = await Notification.requestPermission();
-    if (perm !== 'granted') {
-      showStatus('通知が拒否されました。ブラウザの設定から許可してください。', 'error');
-      return;
-    }
-
-    const sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-    });
 
     const subJson = sub.toJSON();
     const { error } = await supabaseClient.from('push_subscriptions').upsert(
@@ -271,18 +316,25 @@ pushToggleBtn.addEventListener('click', async () => {
         user_id: currentUserId,
         endpoint: sub.endpoint,
         subscription_json: subJson,
+        notify_personal: nextPrefs.personal,
+        notify_topic: nextPrefs.topic,
       },
       { onConflict: 'endpoint' }
     );
 
     if (error) throw error;
 
-    await updatePushButtonUI();
-    showStatus('通知をONにしました。届いた時にお知らせします。');
+    pushPrefs = nextPrefs;
+    renderPushToggleButtons();
+    const label = kind === 'personal' ? '自分宛ての通知' : '話題提供の通知';
+    showStatus(`${label}を${nextPrefs[kind] ? 'ON' : 'OFF'}にしました。`);
   } catch (err) {
     showStatus(`通知設定エラー: ${err.message}`, 'error');
   }
-});
+}
+
+pushPersonalBtn.addEventListener('click', () => togglePushPref('personal'));
+pushTopicBtn.addEventListener('click', () => togglePushPref('topic'));
 
 // --------------------------------------------------
 // ホーム・ハブ画面切り替え
@@ -295,6 +347,7 @@ async function showHomeView() {
 
   messageHubView.classList.add('hidden');
   randomView.classList.add('hidden');
+  topicView.classList.add('hidden');
   homeView.classList.remove('hidden');
 
   try {
@@ -309,21 +362,32 @@ async function showHomeView() {
   }
 }
 
+document.getElementById('go-chat-btn').addEventListener('click', async () => {
+  clearStatus();
+  homeView.classList.add('hidden');
+  messageHubView.classList.add('hidden');
+  topicView.classList.add('hidden');
+  randomView.classList.remove('hidden');
+  await initRandomTab();
+});
+
 document.getElementById('go-message-btn').addEventListener('click', () => {
   clearStatus();
   homeView.classList.add('hidden');
   randomView.classList.add('hidden');
+  topicView.classList.add('hidden');
   messageHubView.classList.remove('hidden');
   loadInbox();
   loadSentHistory();
 });
 
-document.getElementById('go-chat-btn').addEventListener('click', async () => {
+document.getElementById('go-topic-btn').addEventListener('click', async () => {
   clearStatus();
   homeView.classList.add('hidden');
+  randomView.classList.add('hidden');
   messageHubView.classList.add('hidden');
-  randomView.classList.remove('hidden');
-  await initRandomTab();
+  topicView.classList.remove('hidden');
+  await loadTopics();
 });
 
 document.querySelectorAll('.back-home-btn').forEach((btn) => {
@@ -414,6 +478,7 @@ document.getElementById('logout-btn').addEventListener('click', async () => {
   await supabaseClient.auth.signOut();
   currentUserId = null;
   currentProfile = { name: '', tag: '' };
+  pushPrefs = { personal: false, topic: false };
   clearStatus();
   setAuthMode('login');
   await refreshSessionUI();
@@ -537,12 +602,14 @@ function createMessageCard({ metaText, bodyText, onSaveImage, onDelete }) {
   const actions = document.createElement('div');
   actions.className = 'card-actions';
 
-  const delBtn = document.createElement('button');
-  delBtn.className = 'delete-btn';
-  delBtn.type = 'button';
-  delBtn.textContent = '削除';
-  delBtn.addEventListener('click', onDelete);
-  actions.appendChild(delBtn);
+  if (onDelete) {
+    const delBtn = document.createElement('button');
+    delBtn.className = 'delete-btn';
+    delBtn.type = 'button';
+    delBtn.textContent = '削除';
+    delBtn.addEventListener('click', onDelete);
+    actions.appendChild(delBtn);
+  }
 
   meta.appendChild(metaSpan);
   meta.appendChild(actions);
@@ -576,6 +643,56 @@ function createMessageCard({ metaText, bodyText, onSaveImage, onDelete }) {
 
   return card;
 }
+
+// --------------------------------------------------
+// 話題提供（ピンク色の匿名ボード）
+// --------------------------------------------------
+topicForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearStatus();
+
+  const text = topicContentInput.value.trim();
+  if (!text) return;
+
+  const { error } = await supabaseClient.rpc('post_topic', { p_content: text });
+  if (error) {
+    showStatus(`投稿エラー: ${error.message}`, 'error');
+    return;
+  }
+
+  topicForm.reset();
+  showStatus('話題を匿名で投稿しました。');
+  await loadTopics();
+});
+
+async function loadTopics() {
+  topicList.textContent = '読み込み中...';
+  const { data, error } = await supabaseClient
+    .from('topics')
+    .select('id, content, created_at')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    topicList.textContent = `読み込みに失敗しました (${error.code || ''}: ${error.message})`;
+    return;
+  }
+  if (data.length === 0) {
+    topicList.textContent = 'まだ話題はありません。最初の話題を投稿してみましょう ⋆';
+    return;
+  }
+
+  topicList.textContent = '';
+  data.forEach((item) => {
+    const card = createMessageCard({
+      metaText: `匿名のお題 ｜ ${formatDate(item.created_at)}`,
+      bodyText: item.content,
+    });
+    card.classList.add('topic-card');
+    topicList.appendChild(card);
+  });
+}
+
+document.getElementById('refresh-topics-btn').addEventListener('click', loadTopics);
 
 // --------------------------------------------------
 // ランダムチャット機能
