@@ -15,6 +15,12 @@ const tabSignup = document.getElementById('tab-signup');
 const authForm = document.getElementById('auth-form');
 const authSubmitBtn = document.getElementById('auth-submit-btn');
 
+// ホーム・ハブビュー
+const homeView = document.getElementById('home-view');
+const messageHubView = document.getElementById('message-hub-view');
+const randomView = document.getElementById('random-view');
+const homeChatBadge = document.getElementById('home-chat-badge');
+
 const sendForm = document.getElementById('send-form');
 const inboxList = document.getElementById('inbox-list');
 const sentList = document.getElementById('sent-list');
@@ -106,6 +112,49 @@ function getServerNowMs() {
   return Date.now() + serverTimeOffsetMs;
 }
 
+// --------------------------------------------------
+// ホーム・ハブ画面切り替え
+// --------------------------------------------------
+async function showHomeView() {
+  clearStatus();
+  await stopWaiting(true);
+  cleanupRoomSubscriptions();
+  activeRoom = null;
+
+  messageHubView.classList.add('hidden');
+  randomView.classList.add('hidden');
+  homeView.classList.remove('hidden');
+
+  // 進行中のチャットがあるか確認してバッジ表示
+  const { data } = await supabaseClient.rpc('get_active_random_room');
+  if (data && data.room) {
+    homeChatBadge.classList.remove('hidden');
+  } else {
+    homeChatBadge.classList.add('hidden');
+  }
+}
+
+document.getElementById('go-message-btn').addEventListener('click', () => {
+  clearStatus();
+  homeView.classList.add('hidden');
+  randomView.classList.add('hidden');
+  messageHubView.classList.remove('hidden');
+  loadInbox();
+  loadSentHistory();
+});
+
+document.getElementById('go-chat-btn').addEventListener('click', async () => {
+  clearStatus();
+  homeView.classList.add('hidden');
+  messageHubView.classList.add('hidden');
+  randomView.classList.remove('hidden');
+  await initRandomTab();
+});
+
+document.querySelectorAll('.back-home-btn').forEach((btn) => {
+  btn.addEventListener('click', showHomeView);
+});
+
 tabLogin.addEventListener('click', () => {
   setAuthMode('login');
   clearStatus();
@@ -169,7 +218,7 @@ authForm.addEventListener('submit', async (e) => {
 
 // ログアウト
 document.getElementById('logout-btn').addEventListener('click', async () => {
-  await stopWaiting();
+  await stopWaiting(true);
   cleanupRoomSubscriptions();
   await supabaseClient.auth.signOut();
   currentUserId = null;
@@ -179,17 +228,16 @@ document.getElementById('logout-btn').addEventListener('click', async () => {
   await refreshSessionUI();
 });
 
-// アプリ内タブ切り替え
+// メッセージ画面内タブ切り替え
 document.querySelectorAll('.app-tab').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.app-tab').forEach((b) => b.classList.remove('active'));
-    document.querySelectorAll('.view').forEach((v) => v.classList.add('hidden'));
+    document.querySelectorAll('.msg-tab-view').forEach((v) => v.classList.add('hidden'));
     btn.classList.add('active');
     document.getElementById(btn.dataset.target).classList.remove('hidden');
 
     if (btn.dataset.target === 'inbox-view') loadInbox();
     if (btn.dataset.target === 'sent-view') loadSentHistory();
-    if (btn.dataset.target === 'random-view') initRandomTab();
   });
 });
 
@@ -381,13 +429,11 @@ function cleanupRoomSubscriptions() {
   }
 }
 
-// マッチング開始ボタン
 document.getElementById('start-random-btn').addEventListener('click', async () => {
   clearStatus();
   lobbyIdleControls.classList.add('hidden');
   lobbyWaitingControls.classList.remove('hidden');
 
-  // Realtimeで相手からの新規部屋作成を即座に検知
   if (!lobbyMatchChannel) {
     lobbyMatchChannel = supabaseClient
       .channel('random-lobby-match')
@@ -426,7 +472,6 @@ async function pollJoinRandomChat() {
   }
 }
 
-// 待機キャンセルボタン
 document.getElementById('cancel-random-btn').addEventListener('click', async () => {
   await stopWaiting(true);
 });
@@ -437,7 +482,6 @@ window.addEventListener('beforeunload', () => {
   }
 });
 
-// チャットルームに入る（進行中・過去閲覧共通）
 async function enterRoom(room) {
   cleanupRoomSubscriptions();
   activeRoom = room;
@@ -449,7 +493,6 @@ async function enterRoom(room) {
   updateRoomUIState(room);
   await loadRoomMessages(room.id);
 
-  // Realtime購読（新規メッセージ ＆ ルーム終了通知）
   roomChannel = supabaseClient
     .channel(`random-room-${room.id}`)
     .on(
@@ -571,7 +614,6 @@ function appendChatBubble(msg) {
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 }
 
-// チャットメッセージ送信
 chatSendForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!activeRoom) return;
@@ -590,7 +632,6 @@ chatSendForm.addEventListener('submit', async (e) => {
   }
 });
 
-// チャット途中終了
 endChatBtn.addEventListener('click', async () => {
   if (!activeRoom) return;
   if (!confirm('チャットを終了しますか？（終了後も履歴の閲覧と、相手への匿名メッセージ送信ができます）')) {
@@ -605,13 +646,11 @@ endChatBtn.addEventListener('click', async () => {
   updateRoomUIState(activeRoom);
 });
 
-// 一覧へ戻る
 backToLobbyBtn.addEventListener('click', async () => {
   showLobby();
   await loadRandomHistory();
 });
 
-// チャット終了後の相手へ匿名メッセージ送信
 partnerDmForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   clearStatus();
@@ -634,7 +673,6 @@ partnerDmForm.addEventListener('submit', async (e) => {
   showStatus('チャット相手に匿名メッセージを送信しました！');
 });
 
-// 過去のランダムチャット一覧
 async function loadRandomHistory() {
   randomHistoryList.textContent = '読み込み中...';
   await supabaseClient.rpc('expire_my_random_rooms');
@@ -880,8 +918,8 @@ async function refreshSessionUI() {
     } else if (profErr) {
       myIdentityEl.textContent = `(取得エラー: ${profErr.message})`;
     }
-    loadInbox();
-    loadSentHistory();
+
+    await showHomeView();
   } else {
     currentUserId = null;
     authSection.classList.remove('hidden');
