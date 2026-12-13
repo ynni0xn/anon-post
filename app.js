@@ -1,9 +1,19 @@
 const SUPABASE_URL = 'https://ajczkezrblttltecgycu.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_uwZlR0DHBAIczEQvRBCtPw_bJO7HIYI';
-// ▼ ご自身の VAPID_PUBLIC_KEY_FOR_APP_JS に書き換えてください
 const VAPID_PUBLIC_KEY = 'BMIkflo_ENBatNWYVEXFF4PH8q-9P3k5_Itf36_yNcEVGLLsMEyJylUCtQlgqHvvyvoBm-Wu0Np03Zp3YKqJODw';
 
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// セッションを端末（localStorage）に記憶して自動維持する設定
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    storage: window.localStorage,
+  },
+});
+
+const SAVED_NAME_KEY = 'anon_post_saved_name';
+const SAVED_TAG_KEY = 'anon_post_saved_tag';
 
 // DOM要素
 const statusEl = document.getElementById('status-message');
@@ -14,7 +24,6 @@ const myIdentityEl = document.getElementById('my-identity');
 const authSection = document.getElementById('auth-section');
 const appSection = document.getElementById('app-section');
 
-// 設定モーダル要素
 const settingsModal = document.getElementById('settings-modal');
 const settingsIdentityEl = document.getElementById('settings-identity');
 const pushToggleBtn = document.getElementById('push-toggle-btn');
@@ -25,6 +34,8 @@ const pwaInstallBtn = document.getElementById('pwa-install-btn');
 const tabLogin = document.getElementById('tab-login');
 const tabSignup = document.getElementById('tab-signup');
 const authForm = document.getElementById('auth-form');
+const authNameInput = document.getElementById('auth-name');
+const authTagInput = document.getElementById('auth-tag');
 const authSubmitBtn = document.getElementById('auth-submit-btn');
 
 const homeView = document.getElementById('home-view');
@@ -82,6 +93,13 @@ function clearStatus() {
 function normalizeTag(raw) {
   const cleaned = raw.trim().replace(/^[#＃]+/, '');
   return cleaned ? `#${cleaned}` : '';
+}
+
+function restoreSavedAuthFields() {
+  const savedName = localStorage.getItem(SAVED_NAME_KEY);
+  const savedTag = localStorage.getItem(SAVED_TAG_KEY);
+  if (savedName && !authNameInput.value) authNameInput.value = savedName;
+  if (savedTag && !authTagInput.value) authTagInput.value = savedTag.replace(/^#/, '');
 }
 
 function setAuthMode(mode) {
@@ -215,19 +233,13 @@ pushToggleBtn.addEventListener('click', async () => {
     window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   if (isIos && !isStandalone) {
     closeSettingsModal();
-    showStatus('iPhoneでは下のガイド通り、共有ボタン →「ホーム画面に追加」から開いてONにしてください。', 'error');
+    showStatus('iPhoneではガイド通り、共有ボタン →「ホーム画面に追加」から開いてONにしてください。', 'error');
     return;
   }
 
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     closeSettingsModal();
     showStatus('このブラウザはPush通知に対応していません。', 'error');
-    return;
-  }
-
-  if (!VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY.includes('ここに')) {
-    closeSettingsModal();
-    showStatus('app.jsの VAPID_PUBLIC_KEY を設定してください。', 'error');
     return;
   }
 
@@ -267,7 +279,7 @@ pushToggleBtn.addEventListener('click', async () => {
     if (error) throw error;
 
     await updatePushButtonUI();
-    showStatus('通知をONにしました！届いた時にお知らせします。');
+    showStatus('通知をONにしました。届いた時にお知らせします。');
   } catch (err) {
     showStatus(`通知設定エラー: ${err.message}`, 'error');
   }
@@ -334,8 +346,8 @@ authForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   clearStatus();
 
-  const name = document.getElementById('auth-name').value.trim();
-  const tag = normalizeTag(document.getElementById('auth-tag').value);
+  const name = authNameInput.value.trim();
+  const tag = normalizeTag(authTagInput.value);
   const password = document.getElementById('auth-password').value;
 
   if (!name || !tag) {
@@ -357,11 +369,15 @@ authForm.addEventListener('submit', async (e) => {
         showStatus('Supabaseで「Confirm email」をOFFにしてください。', 'error');
         return;
       }
+      localStorage.setItem(SAVED_NAME_KEY, name);
+      localStorage.setItem(SAVED_TAG_KEY, tag);
       showStatus(`「${name} ${tag}」で登録しました。`);
       setAuthMode('login');
     } else {
       const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) throw error;
+      localStorage.setItem(SAVED_NAME_KEY, name);
+      localStorage.setItem(SAVED_TAG_KEY, tag);
       showStatus('ログインしました。');
     }
 
@@ -1102,6 +1118,8 @@ async function refreshSessionUI() {
       const fullId = `${profile.name} ${profile.tag}`;
       myIdentityEl.textContent = fullId;
       settingsIdentityEl.textContent = fullId;
+      localStorage.setItem(SAVED_NAME_KEY, profile.name);
+      localStorage.setItem(SAVED_TAG_KEY, profile.tag);
     } else if (profErr) {
       myIdentityEl.textContent = `(取得エラー: ${profErr.message})`;
       settingsIdentityEl.textContent = '取得エラー';
@@ -1119,7 +1137,15 @@ async function refreshSessionUI() {
     closeSettingsModal();
     myIdentityEl.textContent = '';
     settingsIdentityEl.textContent = '';
+    restoreSavedAuthFields();
   }
 }
+
+// 別タブでのログアウトやトークン更新に自動追従
+supabaseClient.auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_OUT') {
+    refreshSessionUI();
+  }
+});
 
 refreshSessionUI();
