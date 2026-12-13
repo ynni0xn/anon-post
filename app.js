@@ -2,7 +2,6 @@ const SUPABASE_URL = 'https://ajczkezrblttltecgycu.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_uwZlR0DHBAIczEQvRBCtPw_bJO7HIYI';
 const VAPID_PUBLIC_KEY = 'BMIkflo_ENBatNWYVEXFF4PH8q-9P3k5_Itf36_yNcEVGLLsMEyJylUCtQlgqHvvyvoBm-Wu0Np03Zp3YKqJODw';
 
-// セッションを端末（localStorage）に記憶して自動維持する設定
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     persistSession: true,
@@ -538,15 +537,6 @@ function createMessageCard({ metaText, bodyText, onSaveImage, onDelete }) {
   const actions = document.createElement('div');
   actions.className = 'card-actions';
 
-  if (onSaveImage) {
-    const saveBtn = document.createElement('button');
-    saveBtn.className = 'save-btn';
-    saveBtn.type = 'button';
-    saveBtn.textContent = '画像保存';
-    saveBtn.addEventListener('click', onSaveImage);
-    actions.appendChild(saveBtn);
-  }
-
   const delBtn = document.createElement('button');
   delBtn.className = 'delete-btn';
   delBtn.type = 'button';
@@ -563,6 +553,27 @@ function createMessageCard({ metaText, bodyText, onSaveImage, onDelete }) {
 
   card.appendChild(meta);
   card.appendChild(body);
+
+  if (onSaveImage) {
+    const foot = document.createElement('div');
+    foot.className = 'card-foot';
+
+    const saveBtn = document.createElement('button');
+    saveBtn.className = 'save-img-btn';
+    saveBtn.type = 'button';
+    saveBtn.innerHTML =
+      '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<rect x="3" y="3" width="18" height="18" rx="2"/>' +
+      '<circle cx="8.5" cy="8.5" r="1.5"/>' +
+      '<polyline points="21 15 16 10 5 21"/>' +
+      '</svg>' +
+      '<span>画像で保存</span>';
+    saveBtn.addEventListener('click', onSaveImage);
+
+    foot.appendChild(saveBtn);
+    card.appendChild(foot);
+  }
+
   return card;
 }
 
@@ -771,7 +782,7 @@ async function loadRoomMessages(roomId) {
 
   const sys = document.createElement('div');
   sys.className = 'chat-sys';
-  sys.textContent = '⋆ 完全匿名チャット（1時間で終了します）⋆';
+  sys.textContent = '⋆ 完全匿名チャット（1時間で終了／名前やタグは言わないこと）⋆';
   chatMessagesEl.appendChild(sys);
 
   const { data, error } = await supabaseClient
@@ -918,7 +929,7 @@ async function loadRandomHistory() {
 document.getElementById('refresh-rooms-btn').addEventListener('click', loadRandomHistory);
 
 // --------------------------------------------------
-// 届いたメッセージを切手デザインPNGとして生成する処理
+// 届いたメッセージをマシュマロ比率の切手PNGとして生成
 // --------------------------------------------------
 function wrapTextLines(ctx, text, maxWidth) {
   const paragraphs = text.split(/\r?\n/);
@@ -948,25 +959,25 @@ async function openMessageImageModal(content, createdAt) {
     await document.fonts.ready;
   }
 
-  const W = 900;
-  const outerPad = 42;
+  const W = 800;
+  const outerPad = 36;
   const stampPad = 18;
   const cardX = outerPad + stampPad;
   const cardY = outerPad + stampPad;
   const cardW = W - (outerPad + stampPad) * 2;
-  const headerH = 58;
-  const bodyPadX = 38;
-  const bodyPadTop = 40;
-  const bodyPadBottom = 38;
-  const lineH = 44;
-  const footerH = 68;
+  const headerH = 60;
+  const bodyPadX = 46;
+  const bodyPadY = 48;
+  const lineH = 48;
+  const footerH = 72;
 
   const tempCanvas = document.createElement('canvas');
   const tempCtx = tempCanvas.getContext('2d');
-  tempCtx.font = '500 26px "Zen Maru Gothic", sans-serif';
+  tempCtx.font = '500 28px "Zen Maru Gothic", sans-serif';
   const lines = wrapTextLines(tempCtx, content, cardW - bodyPadX * 2);
 
-  const bodyH = Math.max(170, bodyPadTop + lines.length * lineH + bodyPadBottom);
+  const textTotalH = lines.length * lineH;
+  const bodyH = Math.max(440, textTotalH + bodyPadY * 2);
   const cardH = headerH + bodyH + footerH;
   const H = cardH + (outerPad + stampPad) * 2;
 
@@ -1029,10 +1040,11 @@ async function openMessageImageModal(content, createdAt) {
   }
 
   ctx.fillStyle = '#3c4654';
-  ctx.font = '500 26px "Zen Maru Gothic", sans-serif';
+  ctx.font = '500 28px "Zen Maru Gothic", sans-serif';
   ctx.textBaseline = 'top';
+  const textStartY = cardY + headerH + (bodyH - textTotalH) / 2;
   lines.forEach((line, i) => {
-    ctx.fillText(line, cardX + bodyPadX, cardY + headerH + bodyPadTop + i * lineH);
+    ctx.fillText(line, cardX + bodyPadX, textStartY + i * lineH);
   });
 
   const footerY = cardY + headerH + bodyH;
@@ -1141,7 +1153,6 @@ async function refreshSessionUI() {
   }
 }
 
-// 別タブでのログアウトやトークン更新に自動追従
 supabaseClient.auth.onAuthStateChange((event) => {
   if (event === 'SIGNED_OUT') {
     refreshSessionUI();
