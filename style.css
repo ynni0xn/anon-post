@@ -1730,6 +1730,15 @@ textarea:focus {
   border-radius: 4px;
 }
 
+/* info.html のカード内にある不要な上下の空白を消す */
+.page-panel .card-body {
+  white-space: normal;
+}
+
+.page-panel .rule-list li {
+  white-space: pre-line;
+}
+
 @media (max-width: 520px) {
   body {
     padding: 16px 10px 36px;
