@@ -1719,6 +1719,95 @@ textarea:focus {
   font-size: 0.87rem;
   line-height: 1.7;
 }
+/* info.html のカード内にある不要な上下の空白を消す */
+.page-panel .card-body {
+  white-space: normal;
+}
+.page-panel .rule-list li {
+  white-space: pre-line;
+}
+
+/* イベント（近日公開）カード用 */
+.home-row-card.coming-soon {
+  border-style: dashed;
+  background: var(--blue-pale);
+  box-shadow: none;
+  opacity: 0.92;
+}
+.home-row-card.coming-soon:hover {
+  background: var(--blue-soft);
+}
+.soon-badge {
+  font-family: var(--font-px);
+  font-size: 0.68rem;
+  background: var(--white);
+  color: var(--blue-dark);
+  border: 1px solid var(--line);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* 本体フッター内の小さめバグ報告ボタン */
+.sheet-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.footer-bug-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  background: var(--white);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-px);
+  font-size: 0.7rem;
+  text-decoration: none;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.footer-bug-link:hover {
+  color: var(--pink-dark);
+  border-color: var(--pink);
+  background: var(--pink-pale);
+}
+
+/* info.html のイベント紹介ミニ画面用 */
+.split-card.soon-card {
+  border-style: dashed;
+  box-shadow: 2px 2px 0 #e6edf5;
+}
+
+.mock-prof-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mock-avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--blue-soft);
+  border: 1px solid var(--blue);
+  flex-shrink: 0;
+}
+
+.mock-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mock-line {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
 
 .warn-strip {
   padding: 8px 12px;
