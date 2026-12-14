@@ -7,872 +7,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #eef3f8;
-      --grid: #dde6f0;
-      --blue: #8fa3b9;
-      --blue-dark: #6f849c;
-      --blue-mid: #c5d3e1;
-      --blue-soft: #e3ecf5;
-      --blue-pale: #f5f8fc;
-
-      --pink: #c996a6;
-      --pink-dark: #a66f81;
-      --pink-soft: #f6e7ec;
-      --pink-pale: #fdf6f8;
-      --pink-line: #e5cad3;
-
-      --ink: #3c4654;
-      --muted: #768597;
-      --line: #cad7e4;
-      --white: #ffffff;
-
-      --font-px: 'DotGothic16', monospace;
-      --font-ui: 'Zen Maru Gothic', sans-serif;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      padding: 28px 14px 48px;
-      color: var(--ink);
-      font-family: var(--font-ui);
-      background-color: var(--bg);
-      background-image:
-        linear-gradient(to right, var(--grid) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
-      background-size: 20px 20px;
-      overflow-x: hidden;
-    }
-
-    .hidden { display: none !important; }
-
-    .ico {
-      width: 1em;
-      height: 1em;
-      vertical-align: -0.15em;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      flex-shrink: 0;
-    }
-
-    /* 背景の静かな星空エフェクト */
-    .bg-stars {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      overflow: hidden;
-    }
-
-    .bg-star {
-      position: absolute;
-      color: var(--blue);
-      font-family: var(--font-px);
-      opacity: 0.25;
-      animation: twinkle 4.5s ease-in-out infinite;
-      user-select: none;
-    }
-
-    .bg-star.pink { color: var(--pink); }
-
-    @keyframes twinkle {
-      0%, 100% { opacity: 0.18; transform: scale(0.92); }
-      50% { opacity: 0.65; transform: scale(1.12); }
-    }
-
-    /* オープニング（起動時の惑星軌道エフェクト） */
-    .intro-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 999;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      background-color: var(--bg);
-      background-image:
-        linear-gradient(to right, var(--grid) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
-      background-size: 20px 20px;
-      cursor: pointer;
-      transition: opacity 0.65s ease, transform 0.65s ease;
-    }
-
-    .intro-overlay.is-done {
-      opacity: 0;
-      transform: scale(1.03);
-      pointer-events: none;
-    }
-
-    .orbit-loader {
-      position: relative;
-      width: 132px;
-      height: 132px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .orbit-ring {
-      position: absolute;
-      inset: 0;
-      border: 1.5px dashed var(--blue);
-      border-radius: 50%;
-      animation: spinOrbit 6s linear infinite;
-    }
-
-    .orbit-ring::before {
-      content: '';
-      position: absolute;
-      top: -5px;
-      left: 50%;
-      width: 9px;
-      height: 9px;
-      margin-left: -4.5px;
-      border-radius: 50%;
-      background: var(--pink);
-      box-shadow: 0 0 8px rgba(201, 150, 166, 0.7);
-    }
-
-    .orbit-ring-inner {
-      position: absolute;
-      inset: 18px;
-      border: 1.5px solid var(--blue-mid);
-      border-radius: 50%;
-      animation: spinOrbitReverse 4s linear infinite;
-    }
-
-    .orbit-ring-inner::after {
-      content: '';
-      position: absolute;
-      bottom: -4px;
-      left: 50%;
-      width: 7px;
-      height: 7px;
-      margin-left: -3.5px;
-      border-radius: 50%;
-      background: var(--blue-dark);
-    }
-
-    .planet-core {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: var(--white);
-      border: 2px solid var(--blue);
-      box-shadow: 0 0 0 6px var(--blue-soft);
-      animation: pulseCore 2s ease-in-out infinite;
-    }
-
-    @keyframes spinOrbit {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    @keyframes spinOrbitReverse {
-      from { transform: rotate(360deg); }
-      to { transform: rotate(0deg); }
-    }
-
-    @keyframes pulseCore {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.08); }
-    }
-
-    .intro-log {
-      font-family: var(--font-px);
-      font-size: 0.9rem;
-      color: var(--blue-dark);
-      letter-spacing: 0.1em;
-    }
-
-    .intro-bar-wrap {
-      width: 180px;
-      height: 6px;
-      background: var(--white);
-      border: 1.5px solid var(--blue);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .intro-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--blue), var(--pink));
-      animation: fillBar 1.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    @keyframes fillBar {
-      from { width: 0%; }
-      to { width: 100%; }
-    }
-
-    .intro-skip {
-      font-family: var(--font-px);
-      font-size: 0.72rem;
-      color: var(--muted);
-      opacity: 0.75;
-    }
-
-    /* メインシート */
-    .page-wrap {
-      position: relative;
-      z-index: 1;
-      max-width: 600px;
-      margin: 0 auto;
-      opacity: 0;
-      transform: translateY(10px);
-      transition: opacity 0.7s ease, transform 0.7s ease;
-    }
-
-    .page-wrap.is-visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .stamp-frame {
-      padding: 13px;
-      border: 2px dashed var(--blue);
-      background-color: var(--white);
-      background-image:
-        linear-gradient(135deg, var(--blue-mid) 22px, transparent 22px),
-        linear-gradient(225deg, var(--blue-mid) 22px, transparent 22px),
-        linear-gradient(45deg, var(--blue-mid) 22px, transparent 22px),
-        linear-gradient(315deg, var(--blue-mid) 22px, transparent 22px);
-      box-shadow: 0 10px 28px rgba(82, 100, 122, 0.11);
-    }
-
-    .sheet {
-      background: var(--white);
-      border: 2px solid var(--blue);
-    }
-
-    .win-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 7px 14px;
-      background: var(--blue);
-      color: var(--white);
-      font-family: var(--font-px);
-      font-size: 0.9rem;
-      letter-spacing: 0.04em;
-    }
-
-    .win-title {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .win-sub {
-      font-size: 0.78rem;
-      letter-spacing: 0.16em;
-      opacity: 0.9;
-    }
-
-    .mood-strip {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 14px;
-      padding: 7px 12px;
-      border-bottom: 1.5px solid var(--line);
-      font-family: var(--font-px);
-      font-size: 0.82rem;
-      color: var(--muted);
-      user-select: none;
-      background-color: #fafcfe;
-      background-image:
-        linear-gradient(to right, #eaf0f6 1px, transparent 1px),
-        linear-gradient(to bottom, #eaf0f6 1px, transparent 1px);
-      background-size: 14px 14px;
-    }
-
-    .mood-text {
-      color: var(--ink);
-      letter-spacing: 0.12em;
-    }
-
-    .main-body {
-      padding: 18px 16px 22px;
-    }
-
-    .nav-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 18px;
-    }
-
-    .nav-tabs button {
-      padding: 8px 4px;
-      font-family: var(--font-px);
-      font-size: 0.82rem;
-      background: var(--blue-pale);
-      color: var(--muted);
-      border: 1.5px solid var(--line);
-      border-radius: 999px;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
-      white-space: nowrap;
-    }
-
-    .nav-tabs button:hover {
-      background: var(--blue-soft);
-      color: var(--ink);
-    }
-
-    .nav-tabs button.active {
-      background: var(--blue);
-      color: var(--white);
-      border-color: var(--blue-dark);
-    }
-
-    .page-panel {
-      animation: panelFade 0.35s ease;
-    }
-
-    @keyframes panelFade {
-      from { opacity: 0; transform: translateY(5px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .section-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-      padding-bottom: 6px;
-      border-bottom: 1.5px dashed var(--line);
-    }
-
-    .section-head h1,
-    .section-head h2 {
-      margin: 0;
-      font-family: var(--font-px);
-      font-weight: normal;
-      font-size: 1.02rem;
-      color: var(--ink);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .label-pill {
-      display: inline-block;
-      padding: 2px 10px;
-      border-radius: 999px;
-      background: var(--blue-soft);
-      color: var(--blue-dark);
-      font-family: var(--font-px);
-      font-size: 0.74rem;
-    }
-
-    .label-pill.pink {
-      background: var(--pink-soft);
-      color: var(--pink-dark);
-    }
-
-    .note-box {
-      position: relative;
-      border: 1.5px solid var(--blue);
-      border-radius: 4px;
-      background: var(--white);
-      box-shadow: 3px 3px 0 #dce6f0;
-      margin-bottom: 16px;
-    }
-
-    .note-box.pink {
-      border-color: var(--pink);
-      box-shadow: 3px 3px 0 #eed9e0;
-    }
-
-    .tape {
-      position: absolute;
-      top: -8px;
-      right: 16px;
-      width: 56px;
-      height: 15px;
-      transform: rotate(14deg);
-      background: repeating-linear-gradient(
-        45deg,
-        rgba(191, 208, 226, 0.7),
-        rgba(191, 208, 226, 0.7) 5px,
-        rgba(235, 242, 249, 0.82) 5px,
-        rgba(235, 242, 249, 0.82) 10px
-      );
-      border-left: 1px dotted rgba(120, 140, 160, 0.4);
-      border-right: 1px dotted rgba(120, 140, 160, 0.4);
-      pointer-events: none;
-    }
-
-    .tape.pink {
-      background: repeating-linear-gradient(
-        45deg,
-        rgba(218, 173, 188, 0.7),
-        rgba(218, 173, 188, 0.7) 5px,
-        rgba(250, 236, 241, 0.84) 5px,
-        rgba(250, 236, 241, 0.84) 10px
-      );
-    }
-
-    .note-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 12px;
-      background: var(--blue-pale);
-      border-bottom: 1.5px solid var(--line);
-      font-family: var(--font-px);
-      font-size: 0.78rem;
-      color: var(--blue-dark);
-    }
-
-    .note-box.pink .note-head {
-      background: var(--pink-pale);
-      border-bottom-color: var(--pink-line);
-      color: var(--pink-dark);
-    }
-
-    .note-content {
-      padding: 14px;
-      font-size: 0.9rem;
-      line-height: 1.8;
-      background-image: radial-gradient(#e4ecf4 1px, transparent 1px);
-      background-size: 14px 14px;
-    }
-
-    .note-box.pink .note-content {
-      background-image: radial-gradient(#f3dde4 1px, transparent 1px);
-    }
-
-    .note-content p { margin: 0 0 10px; }
-    .note-content p:last-child { margin-bottom: 0; }
-
-    .tag-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
-
-    .orbit-banner {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      margin-bottom: 14px;
-      background: var(--blue-pale);
-      border: 1.5px dashed var(--line);
-      border-radius: 4px;
-    }
-
-    .orbit-mini-svg {
-      width: 44px;
-      height: 44px;
-      color: var(--blue-dark);
-      flex-shrink: 0;
-      animation: spinOrbit 14s linear infinite;
-    }
-
-    .orbit-banner-text {
-      font-size: 0.82rem;
-      line-height: 1.6;
-      color: var(--muted);
-    }
-
-    .orbit-banner-title {
-      font-family: var(--font-px);
-      font-size: 0.88rem;
-      color: var(--ink);
-    }
-
-    .primary-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      width: 100%;
-      padding: 11px 16px;
-      background: var(--blue);
-      color: var(--white);
-      border: 1.5px solid var(--blue-dark);
-      border-radius: 4px;
-      font-family: var(--font-px);
-      font-size: 0.92rem;
-      text-decoration: none;
-      cursor: pointer;
-      box-shadow: 2px 2px 0 #d5e0ec;
-      transition: background 0.15s, transform 0.1s;
-    }
-
-    .primary-btn:hover {
-      background: var(--blue-dark);
-      transform: translateY(-1px);
-    }
-
-    .primary-btn.pink {
-      background: var(--pink);
-      border-color: var(--pink-dark);
-      box-shadow: 2px 2px 0 #eed9e0;
-    }
-
-    .primary-btn.pink:hover {
-      background: var(--pink-dark);
-    }
-
-    .card-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .info-card {
-      border: 1.5px solid var(--blue);
-      border-radius: 4px;
-      background: var(--white);
-      box-shadow: 2px 2px 0 #e1e9f2;
-      overflow: hidden;
-    }
-
-    .info-card.pink {
-      border-color: var(--pink);
-      box-shadow: 2px 2px 0 #f2e0e6;
-    }
-
-    .info-card-head {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
-      background: var(--blue-pale);
-      border-bottom: 1px solid var(--line);
-      font-family: var(--font-px);
-      font-size: 0.84rem;
-      color: var(--blue-dark);
-    }
-
-    .info-card.pink .info-card-head {
-      background: var(--pink-pale);
-      border-bottom-color: var(--pink-line);
-      color: var(--pink-dark);
-    }
-
-    .info-card-body {
-      padding: 10px 12px;
-      font-size: 0.87rem;
-      line-height: 1.75;
-      color: var(--ink);
-    }
-
-    /* ----------------------------------------- */
-    /* anon-post紹介：スマホでも必ず左右並び！    */
-    /* ----------------------------------------- */
-    .split-card {
-      display: flex;
-      align-items: stretch;
-      flex-wrap: nowrap;
-      border: 1.5px solid var(--blue);
-      border-radius: 4px;
-      background: var(--white);
-      box-shadow: 2px 2px 0 #e1e9f2;
-      overflow: hidden;
-    }
-
-    .split-card.reverse {
-      flex-direction: row-reverse;
-    }
-
-    .split-card.pink {
-      border-color: var(--pink);
-      box-shadow: 2px 2px 0 #f2e0e6;
-    }
-
-    .split-visual {
-      flex: 0 0 184px;
-      padding: 12px;
-      background: var(--blue-pale);
-      border-right: 1.5px dashed var(--line);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .split-card.reverse .split-visual {
-      border-right: none;
-      border-left: 1.5px dashed var(--line);
-    }
-
-    .split-card.pink .split-visual {
-      background: var(--pink-pale);
-      border-color: var(--pink-line);
-    }
-
-    .split-visual img {
-      width: 100%;
-      height: auto;
-      border: 1.5px solid var(--line);
-      border-radius: 3px;
-      display: block;
-    }
-
-    .split-text {
-      flex: 1;
-      min-width: 0;
-      padding: 12px 13px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .split-title {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-family: var(--font-px);
-      font-size: 0.9rem;
-      color: var(--blue-dark);
-    }
-
-    .split-card.pink .split-title {
-      color: var(--pink-dark);
-    }
-
-    .split-desc {
-      font-size: 0.82rem;
-      line-height: 1.65;
-      color: var(--ink);
-    }
-
-    /* 実際の画面風ミニチュアUI（画像代わりにもそのまま使える！） */
-    .mock-win {
-      width: 100%;
-      background: var(--white);
-      border: 1.5px solid var(--blue);
-      border-radius: 3px;
-      box-shadow: 2px 2px 0 #dce6f0;
-      overflow: hidden;
-      font-family: var(--font-px);
-    }
-
-    .split-card.pink .mock-win {
-      border-color: var(--pink);
-      box-shadow: 2px 2px 0 #eed9e0;
-    }
-
-    .mock-bar {
-      display: flex;
-      justify-content: space-between;
-      padding: 3px 6px;
-      background: var(--blue);
-      color: var(--white);
-      font-size: 0.56rem;
-    }
-
-    .split-card.pink .mock-bar {
-      background: var(--pink);
-    }
-
-    .mock-body {
-      padding: 7px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      background-image: radial-gradient(#e4ecf4 1px, transparent 1px);
-      background-size: 10px 10px;
-    }
-
-    .split-card.pink .mock-body {
-      background-image: radial-gradient(#f3dde4 1px, transparent 1px);
-    }
-
-    .mock-bubble {
-      padding: 4px 6px;
-      border-radius: 4px;
-      font-size: 0.58rem;
-      line-height: 1.35;
-      max-width: 85%;
-    }
-
-    .mock-bubble.left {
-      align-self: flex-start;
-      background: var(--white);
-      border: 1px solid var(--line);
-      color: var(--ink);
-    }
-
-    .mock-bubble.right {
-      align-self: flex-end;
-      background: var(--blue-soft);
-      border: 1px solid var(--blue);
-      color: var(--ink);
-    }
-
-    .mock-input {
-      height: 14px;
-      border: 1px solid var(--line);
-      border-radius: 2px;
-      background: var(--blue-pale);
-    }
-
-    .mock-stamp {
-      border: 1px dashed var(--blue);
-      padding: 4px;
-      background: var(--white);
-    }
-
-    .mock-note-lines {
-      height: 36px;
-      background-image: repeating-linear-gradient(
-        to bottom,
-        transparent,
-        transparent 9px,
-        #eef3f8 9px,
-        #eef3f8 10px
-      );
-    }
-
-    .mock-pill {
-      align-self: flex-start;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: var(--blue-soft);
-      color: var(--blue-dark);
-      font-size: 0.52rem;
-    }
-
-    .split-card.pink .mock-pill {
-      background: var(--pink-soft);
-      color: var(--pink-dark);
-    }
-
-    .mock-topic-card {
-      padding: 5px 6px;
-      border: 1px solid var(--pink);
-      border-radius: 2px;
-      background: var(--white);
-      font-size: 0.58rem;
-      color: var(--ink);
-    }
-
-    .shortcut-btn {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      width: 100%;
-      padding: 12px 14px;
-      background: var(--white);
-      border: 1.5px solid var(--line);
-      border-radius: 4px;
-      color: var(--ink);
-      cursor: pointer;
-      text-align: left;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    .shortcut-btn:hover {
-      background: var(--blue-pale);
-      border-color: var(--blue);
-    }
-
-    .shortcut-btn.pink:hover {
-      background: var(--pink-pale);
-      border-color: var(--pink);
-    }
-
-    .shortcut-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .shortcut-title {
-      font-family: var(--font-px);
-      font-size: 0.92rem;
-    }
-
-    .shortcut-sub {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .rule-list {
-      margin: 0;
-      padding-left: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      font-size: 0.87rem;
-      line-height: 1.7;
-    }
-
-    .warn-strip {
-      padding: 8px 12px;
-      border: 1px dashed #e2bec6;
-      background: #fdf2f4;
-      color: #b56172;
-      font-family: var(--font-px);
-      font-size: 0.8rem;
-      border-radius: 4px;
-      margin-bottom: 14px;
-    }
-
-    .sheet-footer {
-      padding: 9px;
-      text-align: center;
-      border-top: 1.5px solid var(--line);
-      background: var(--blue-pale);
-      font-family: var(--font-px);
-      font-size: 0.74rem;
-      color: var(--muted);
-    }
-
-    /* スマホ幅でも左右並びを絶対に維持！ */
-    @media (max-width: 520px) {
-      body { padding: 16px 10px 36px; }
-      .nav-tabs button { font-size: 0.74rem; padding: 7px 2px; }
-      .split-visual {
-        flex: 0 0 116px;
-        padding: 8px;
-      }
-      .split-text {
-        padding: 10px;
-      }
-      .split-title {
-        font-size: 0.8rem;
-      }
-      .split-desc {
-        font-size: 0.74rem;
-        line-height: 1.55;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
 <body>
 
-  <!-- 背景のきらめく星 -->
+  <!-- 背景の星 -->
   <div class="bg-stars" aria-hidden="true">
     <span class="bg-star" style="top:8%; left:10%; font-size:14px;">⋆</span>
     <span class="bg-star pink" style="top:18%; right:12%; font-size:16px; animation-delay:0.8s;">☆</span>
     <span class="bg-star" style="top:42%; left:6%; font-size:18px; animation-delay:1.6s;">✦</span>
     <span class="bg-star" style="top:65%; right:8%; font-size:14px; animation-delay:2.2s;">⋆</span>
     <span class="bg-star pink" style="top:82%; left:14%; font-size:16px; animation-delay:1.1s;">☆</span>
-    <span class="bg-star" style="top:90%; right:16%; font-size:15px; animation-delay:2.9s;">✦</span>
   </div>
 
-  <!-- 開いた時の軌道接続エフェクト -->
+  <!-- 開いた時の軌道エフェクト -->
   <div id="intro-overlay" class="intro-overlay" title="タップでスキップ">
     <div class="orbit-loader">
       <div class="orbit-ring"></div>
@@ -880,41 +28,27 @@
       <div class="planet-core"></div>
     </div>
     <div id="intro-log" class="intro-log">connecting to the orbit...</div>
-    <div class="intro-bar-wrap">
-      <div class="intro-bar-fill"></div>
-    </div>
+    <div class="intro-bar-wrap"><div class="intro-bar-fill"></div></div>
     <div class="intro-skip">tap to skip</div>
   </div>
 
-  <!-- メインコンテンツ -->
-  <div id="page-wrap" class="page-wrap">
+  <div id="page-wrap" class="page-wrap intro-pending">
     <div class="stamp-frame">
       <div class="sheet">
 
-        <!-- ウィンドウバー -->
         <header class="win-bar">
           <div class="win-title">
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)" />
-            </svg>
-            <!-- ▼ 書き換えポイント：サイトタイトル -->
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)"/></svg>
             <span>planet-loop.log</span>
           </div>
           <span class="win-sub" aria-hidden="true">_ □ ×</span>
         </header>
 
-        <!-- 細いピクセルエモ帯 -->
         <div class="mood-strip" aria-hidden="true">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
-          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
-          <span class="mood-text">i love you</span>
-          <svg class="ico" viewBox="0 0 24 24"><polygon points="12 3 14.8 9.2 21.5 9.8 16.4 14.2 18 20.8 12 17.2 6 20.8 7.6 14.2 2.5 9.8 9.2 9.2"/></svg>
-          <svg class="ico" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+          <span>☁</span><span>☼</span><span class="mood-text">i love you</span><span>☆</span><span>☁</span>
         </div>
 
         <main class="main-body">
-          <!-- 4ページ切り替えメニュー -->
           <nav class="nav-tabs" aria-label="ページメニュー">
             <button type="button" class="active" data-page="home">home</button>
             <button type="button" data-page="anon-post">anon-post</button>
@@ -922,18 +56,10 @@
             <button type="button" data-page="contact">contact</button>
           </nav>
 
-          <!-- ========================================== -->
-          <!-- 1. HOME ページ                             -->
-          <!-- ========================================== -->
+          <!-- ==================== 1. HOME ==================== -->
           <section id="page-home" class="page-panel">
-            <div class="section-head">
-              <h1>
-                <svg class="ico" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="4" />
-                  <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)" />
-                </svg>
-                transmission received
-              </h1>
+            <div class="view-header">
+              <h2>transmission received</h2>
               <span class="label-pill">orbit 01</span>
             </div>
 
@@ -944,7 +70,7 @@
                 <circle cx="24" cy="5" r="3" fill="#c996a6"/>
               </svg>
               <div class="orbit-banner-text">
-                <!-- ▼ 書き換えポイント：曲パロの世界観タイトル・サブ文 -->
+                <!-- ▼ 書き換え -->
                 <div class="orbit-banner-title">あなたの惑星へ、何度でもループする交信を。</div>
                 <div>遠い星どうしが静かに言葉を交わす小さな軌道ステーション。</div>
               </div>
@@ -952,18 +78,11 @@
 
             <div class="note-box">
               <span class="tape" aria-hidden="true"></span>
-              <div class="note-head">
-                <span>log.00 / prologue</span>
-                <span>( &gt;_&lt; )</span>
-              </div>
+              <div class="note-head"><span>log.00 / prologue</span><span class="kaomoji">( &gt;_&lt; )</span></div>
               <div class="note-content">
-                <!-- ▼ 書き換えポイント：世界観に合わせた紹介文 -->
-                <p>
-                  ここは、同じ曲の余韻の中で星々が行き交う<strong>『惑星ループ』モチーフの交流拠点</strong>です。
-                </p>
-                <p>
-                  普段の会話のほかに、時折ひらかれる交流の夜や、星と星をつなぐ匿名通信機（anon-post）を使って、ゆっくり距離を縮められます ⋆
-                </p>
+                <!-- ▼ 書き換え -->
+                <p>ここは、同じ曲の余韻の中で星々が行き交う<strong>『惑星ループ』モチーフの交流拠点</strong>です。</p>
+                <p>普段の会話のほかに、時折ひらかれる交流の夜や、匿名通信機（anon-post）でゆっくり距離を縮められます ⋆</p>
                 <div class="tag-row">
                   <span class="label-pill">#惑星ループ</span>
                   <span class="label-pill">#曲パロ</span>
@@ -973,86 +92,55 @@
               </div>
             </div>
 
-            <div class="card-stack">
+            <div class="info-stack">
               <button type="button" class="shortcut-btn" data-jump="anon-post">
                 <span class="shortcut-left">
                   <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
-                  <span>
-                    <div class="shortcut-title">anon-post</div>
-                    <div class="shortcut-sub">秘密の手紙・1時間のランダム交信・話題ボード</div>
-                  </span>
-                </span>
-                <span>→</span>
+                  <span><div class="shortcut-title">anon-post</div><div class="shortcut-sub">秘密の手紙・1時間チャット・話題ボード</div></span>
+                </span><span>→</span>
               </button>
-
               <button type="button" class="shortcut-btn" data-jump="rules">
                 <span class="shortcut-left">
-                  <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                  <span>
-                    <div class="shortcut-title">rules</div>
-                    <div class="shortcut-sub">可能事項・禁止事項・特殊ルール</div>
-                  </span>
-                </span>
-                <span>→</span>
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  <span><div class="shortcut-title">rules</div><div class="shortcut-sub">可能事項・禁止事項・特殊ルール</div></span>
+                </span><span>→</span>
               </button>
-
               <button type="button" class="shortcut-btn pink" data-jump="contact">
                 <span class="shortcut-left">
                   <svg class="ico" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                  <span>
-                    <div class="shortcut-title">contact</div>
-                    <div class="shortcut-sub">観測局（管理勢）へのマシュマロ窓口</div>
-                  </span>
-                </span>
-                <span>→</span>
+                  <span><div class="shortcut-title">contact</div><div class="shortcut-sub">観測局（管理勢）へのマシュマロ窓口</div></span>
+                </span><span>→</span>
               </button>
             </div>
 
-            <!-- ▼ 書き換えポイント：オプチャの参加URLを href="..." に貼ってください -->
-            <a href="https://line.me/ti/g2/あなたのオプチャURL" target="_blank" rel="noopener noreferrer" class="primary-btn">
-              <svg class="ico" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="4" />
-                <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)" />
-              </svg>
+            <!-- ▼ オプチャURLを書き換え -->
+            <a href="https://line.me/ti/g2/あなたのオプチャURL" target="_blank" rel="noopener noreferrer" class="primary-btn full-btn">
               <span>軌道へ接続する（入室）</span>
             </a>
           </section>
 
-          <!-- ========================================== -->
-          <!-- 2. ANON-POST 紹介ページ（左右ジグザグ配置）-->
-          <!-- ========================================== -->
+          <!-- ==================== 2. ANON-POST ==================== -->
           <section id="page-anon-post" class="page-panel hidden">
-            <div class="section-head">
-              <h2>
-                <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
-                anon-post
-              </h2>
+            <div class="view-header">
+              <h2>anon-post</h2>
               <span class="label-pill">sub terminal</span>
             </div>
 
             <div class="note-box">
               <span class="tape" aria-hidden="true"></span>
-              <div class="note-head">
-                <span>anonymous communication</span>
-                <span>(｡•́︿•̀｡)</span>
-              </div>
+              <div class="note-head"><span>anonymous communication</span><span class="kaomoji">(｡•́︿•̀｡)</span></div>
               <div class="note-content">
-                <p>
-                  星と星のあいだで使える、<strong>専用の匿名通信端末</strong>です。名前と#自タグと合言葉だけで登録できます ⋆
-                </p>
+                <p>星と星のあいだで使える<strong>専用の匿名通信端末</strong>です。名前・#自タグ・パスワードだけで登録できます ⋆</p>
               </div>
             </div>
 
-            <div class="card-stack">
-              <!-- ① 左：ミニ画面 / 右：テキスト -->
+            <div class="info-stack">
+              <!-- ① 左イメージ・右テキスト -->
               <div class="split-card">
                 <div class="split-visual">
-                  <!-- ★実物のスクショ画像にしたい場合は、下の .mock-win を消して <img src="ss_chat.png" alt="チャット画面"> にしてください -->
+                  <!-- スクショ画像にする場合は下を <img src="ss_chat.png" alt=""> に差し替え -->
                   <div class="mock-win" aria-hidden="true">
-                    <div class="mock-bar">
-                      <span>chat</span>
-                      <span>59:42</span>
-                    </div>
+                    <div class="mock-bar"><span>chat</span><span>59:42</span></div>
                     <div class="mock-body">
                       <div class="mock-bubble left">こんにちは⋆</div>
                       <div class="mock-bubble right">お話しよ！</div>
@@ -1061,53 +149,33 @@
                   </div>
                 </div>
                 <div class="split-text">
-                  <div class="split-title">
-                    <svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                    <span>ランダムチャット</span>
-                  </div>
-                  <div class="split-desc">
-                    同じ瞬間に電波を開いた誰かと、正体不明のまま1時間だけ1対1で会話できます。終了後もログを残せます。
-                  </div>
+                  <div class="split-title">ランダムチャット</div>
+                  <div class="split-desc">同じ瞬間に電波を開いた誰かと、正体不明のまま1時間だけ1対1で会話できます。終了後もログを残せます。</div>
                 </div>
               </div>
 
-              <!-- ② 右：ミニ画面 / 左：テキスト（reverse） -->
+              <!-- ② 右イメージ・左テキスト -->
               <div class="split-card reverse">
                 <div class="split-visual">
-                  <!-- ★実物のスクショ画像にしたい場合は <img src="ss_msg.png" alt="メッセージ画面"> に差し替え可 -->
                   <div class="mock-win" aria-hidden="true">
-                    <div class="mock-bar">
-                      <span>★ anon</span>
-                      <span>_ □ ×</span>
-                    </div>
+                    <div class="mock-bar"><span>★ anon</span><span>_ □ ×</span></div>
                     <div class="mock-body">
-                      <div class="mock-stamp">
-                        <div class="mock-note-lines"></div>
-                      </div>
+                      <div class="mock-stamp"><div class="mock-note-lines"></div></div>
                       <div class="mock-pill">to: #tag</div>
                     </div>
                   </div>
                 </div>
                 <div class="split-text">
-                  <div class="split-title">
-                    <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
-                    <span>匿名メッセージ</span>
-                  </div>
-                  <div class="split-desc">
-                    相手の「名前＋#タグ」宛てに秘密の手紙を送信。届いた手紙は切手カード画像として保存でき、通知も届きます。
-                  </div>
+                  <div class="split-title">匿名メッセージ</div>
+                  <div class="split-desc">相手の「名前＋#タグ」宛てに秘密の手紙を送信。届いた手紙は切手カード画像として保存でき、通知も届きます。</div>
                 </div>
               </div>
 
-              <!-- ③ 左：ミニ画面 / 右：テキスト（ピンク） -->
-              <div class="split-card pink">
+              <!-- ③ 左イメージ・右テキスト（ピンク） -->
+              <div class="split-card topic-card">
                 <div class="split-visual">
-                  <!-- ★実物のスクショ画像にしたい場合は <img src="ss_topic.png" alt="話題提供画面"> に差し替え可 -->
                   <div class="mock-win" aria-hidden="true">
-                    <div class="mock-bar">
-                      <span>topic</span>
-                      <span>☆</span>
-                    </div>
+                    <div class="mock-bar"><span>topic</span><span>☆</span></div>
                     <div class="mock-body">
                       <div class="mock-topic-card">お題：好きな星は？</div>
                       <div class="mock-pill">topic</div>
@@ -1115,76 +183,51 @@
                   </div>
                 </div>
                 <div class="split-text">
-                  <div class="split-title">
-                    <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.9 4.7L19 9.5l-4 3.4 1.2 5.1L12 15.3 7.8 18 9 12.9l-4-3.4 5.1-1.8z"/></svg>
-                    <span>話題提供</span>
-                  </div>
-                  <div class="split-desc">
-                    みんなに投げかけたいお題を匿名で投稿・閲覧できるピンクの共有ボード。画像保存にも対応しています ⋆
-                  </div>
+                  <div class="split-title">話題提供</div>
+                  <div class="split-desc">みんなに投げかけたいお題を匿名で投稿・閲覧できるピンクの共有ボード。画像保存にも対応しています ⋆</div>
                 </div>
               </div>
             </div>
 
-            <!-- ▼ 同じリポジトリなら "./" のままでOK -->
-            <a href="./" class="primary-btn">
-              <svg class="ico" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-              <span>anon-post を起動する</span>
-            </a>
+            <a href="./" class="primary-btn full-btn">anon-post を起動する</a>
           </section>
 
-          <!-- ========================================== -->
-          <!-- 3. RULES ページ（可能・禁止・特殊の3枠）   -->
-          <!-- ========================================== -->
+          <!-- ==================== 3. RULES ==================== -->
           <section id="page-rules" class="page-panel hidden">
-            <div class="section-head">
-              <h2>
-                <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                rules
-              </h2>
+            <div class="view-header">
+              <h2>rules</h2>
               <span class="label-pill">protocol</span>
             </div>
 
-            <div class="warn-strip">
-              ※ 穏やかな軌道を保つため、接続前にお読みください
-            </div>
+            <div class="warn-strip">※ 穏やかな軌道を保つため、接続前にお読みください</div>
 
-            <!-- ▼ 書き換えポイント：3つのルール欄をあとで自由に書き換えてください -->
-            <div class="card-stack">
-              <div class="info-card">
-                <div class="info-card-head">
-                  <svg class="ico" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>可能事項</span>
-                </div>
-                <div class="info-card-body">
+            <!-- ▼ 書き換え：可能事項・禁止事項・特殊ルール -->
+            <div class="info-stack">
+              <div class="card">
+                <div class="card-meta"><span>可能事項</span></div>
+                <div class="card-body">
                   <ul class="rule-list">
-                    <li>（ここに可能事項を記入してください）</li>
+                    <li>（ここに可能事項を記入）</li>
                     <li>（例：創作、雑談、イベントへの参加など）</li>
                   </ul>
                 </div>
               </div>
 
-              <div class="info-card">
-                <div class="info-card-head">
-                  <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-                  <span>禁止事項</span>
-                </div>
-                <div class="info-card-body">
+              <div class="card">
+                <div class="card-meta"><span>禁止事項</span></div>
+                <div class="card-body">
                   <ul class="rule-list">
-                    <li>（ここに禁止事項を記入してください）</li>
+                    <li>（ここに禁止事項を記入）</li>
                     <li>（例：荒らし、誹謗中傷、個人情報の記載など）</li>
                   </ul>
                 </div>
               </div>
 
-              <div class="info-card pink">
-                <div class="info-card-head">
-                  <svg class="ico" viewBox="0 0 24 24"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
-                  <span>特殊ルール</span>
-                </div>
-                <div class="info-card-body">
+              <div class="card topic-card">
+                <div class="card-meta"><span>特殊ルール</span></div>
+                <div class="card-body">
                   <ul class="rule-list">
-                    <li>（ここに特殊ルールを記入してください）</li>
+                    <li>（ここに特殊ルールを記入）</li>
                     <li>（例：ランダムチャット中は名前やタグを言わないこと、等）</li>
                   </ul>
                 </div>
@@ -1192,63 +235,43 @@
             </div>
           </section>
 
-          <!-- ========================================== -->
-          <!-- 4. CONTACT（管理勢へのマシュマロ）ページ   -->
-          <!-- ========================================== -->
+          <!-- ==================== 4. CONTACT ==================== -->
           <section id="page-contact" class="page-panel hidden">
-            <div class="section-head">
-              <h2>
-                <svg class="ico" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                contact
-              </h2>
+            <div class="view-header">
+              <h2>contact</h2>
               <span class="label-pill pink">to admin</span>
             </div>
 
-            <div class="note-box pink">
-              <span class="tape pink" aria-hidden="true"></span>
-              <div class="note-head">
-                <span>observatory / marshmallow</span>
-                <span>( ˶˙ᵕ˙˶ )</span>
-              </div>
+            <div class="note-box topic-note">
+              <span class="tape topic-tape" aria-hidden="true"></span>
+              <div class="note-head"><span>observatory / marshmallow</span><span class="kaomoji">( ˶˙ᵕ˙˶ )</span></div>
               <div class="note-content">
-                <!-- ▼ 書き換えポイント：管理勢への窓口文 -->
-                <p>
-                  質問、企画のリクエスト、言いづらいご相談やご報告など、
-                  管理勢へ伝えたいことがあれば、匿名の電波（マシュマロ）に乗せてお送りください。
-                </p>
-                <p>
-                  届いたメッセージは管理勢で確認し、必要に応じて全体へのお返事や対応を行います ⋆
-                </p>
+                <!-- ▼ 書き換え -->
+                <p>質問、企画のリクエスト、言いづらいご相談やご報告など、管理勢へ伝えたいことがあれば匿名の電波（マシュマロ）に乗せてお送りください。</p>
+                <p>届いたメッセージは管理勢で確認し、必要に応じて全体へのお返事や対応を行います ⋆</p>
               </div>
             </div>
 
-            <div class="card-stack">
-              <div class="info-card pink">
-                <div class="info-card-head">
-                  <span>送信について</span>
-                </div>
-                <div class="info-card-body">
+            <div class="info-stack">
+              <div class="card topic-card">
+                <div class="card-meta"><span>送信について</span></div>
+                <div class="card-body">
                   <ul class="rule-list">
                     <li>誰が送ったかは分からない状態で届きます。</li>
-                    <li>個別の確認が必要な内容の場合は、差し支えない範囲でお名前を添えてください。</li>
+                    <li>個別の確認が必要な場合は、差し支えない範囲でお名前を添えてください。</li>
                   </ul>
                 </div>
               </div>
             </div>
 
-            <!-- ▼ 書き換えポイント：管理勢のマシュマロURLを href="..." に貼ってください -->
-            <a href="https://marshmallow-qa.com/あなたのID" target="_blank" rel="noopener noreferrer" class="primary-btn pink">
-              <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
-              <span>管理勢へマシュマロを送る</span>
+            <!-- ▼ マシュマロURLを書き換え -->
+            <a href="https://marshmallow-qa.com/あなたのID" target="_blank" rel="noopener noreferrer" class="primary-btn topic-btn full-btn">
+              管理勢へマシュマロを送る
             </a>
           </section>
-
         </main>
 
-        <footer class="sheet-footer">
-          ( ⋆ connecting... planet loop ⋆ )
-        </footer>
-
+        <footer class="sheet-footer">( ⋆ connecting... planet loop ⋆ )</footer>
       </div>
     </div>
   </div>
@@ -1263,58 +286,31 @@
       if (introFinished) return;
       introFinished = true;
       introOverlay.classList.add('is-done');
-      pageWrap.classList.add('is-visible');
-      setTimeout(() => {
-        introOverlay.style.display = 'none';
-      }, 700);
+      pageWrap.classList.remove('intro-pending');
+      pageWrap.classList.add('intro-visible');
+      setTimeout(() => { introOverlay.style.display = 'none'; }, 700);
     }
 
-    setTimeout(() => {
-      if (!introFinished) introLog.textContent = 'orbit synchronized ⋆';
-    }, 1050);
+    setTimeout(() => { if (!introFinished) introLog.textContent = 'orbit synchronized ⋆'; }, 1050);
     const autoTimer = setTimeout(finishIntro, 1900);
+    introOverlay.addEventListener('click', () => { clearTimeout(autoTimer); finishIntro(); });
 
-    introOverlay.addEventListener('click', () => {
-      clearTimeout(autoTimer);
-      finishIntro();
-    });
-
-    // 4ページ切り替え
     const tabButtons = document.querySelectorAll('.nav-tabs button');
     const panels = document.querySelectorAll('.page-panel');
     const validPages = ['home', 'anon-post', 'rules', 'contact'];
 
     function openPage(pageName, updateHash = true) {
       const target = validPages.includes(pageName) ? pageName : 'home';
-
-      tabButtons.forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.page === target);
-      });
-      panels.forEach((panel) => {
-        panel.classList.toggle('hidden', panel.id !== `page-${target}`);
-      });
-
-      if (updateHash) {
-        history.replaceState(null, '', `#${target}`);
-      }
+      tabButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.page === target));
+      panels.forEach((panel) => panel.classList.toggle('hidden', panel.id !== `page-${target}`));
+      if (updateHash) history.replaceState(null, '', `#${target}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    tabButtons.forEach((btn) => {
-      btn.addEventListener('click', () => openPage(btn.dataset.page));
-    });
-
-    document.querySelectorAll('[data-jump]').forEach((btn) => {
-      btn.addEventListener('click', () => openPage(btn.dataset.jump));
-    });
-
-    window.addEventListener('hashchange', () => {
-      const h = location.hash.replace('#', '');
-      openPage(h, false);
-    });
-
-    const initial = location.hash.replace('#', '');
-    openPage(initial || 'home', false);
+    tabButtons.forEach((btn) => btn.addEventListener('click', () => openPage(btn.dataset.page)));
+    document.querySelectorAll('[data-jump]').forEach((btn) => btn.addEventListener('click', () => openPage(btn.dataset.jump)));
+    window.addEventListener('hashchange', () => openPage(location.hash.replace('#', ''), false));
+    openPage(location.hash.replace('#', '') || 'home', false);
   </script>
 </body>
 </html>
