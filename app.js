@@ -392,6 +392,10 @@ document.getElementById('go-topic-btn').addEventListener('click', async () => {
   await loadTopics(1);
 });
 
+document.getElementById('go-event-btn').addEventListener('click', () => {
+  showStatus('イベント機能は近日公開予定です。');
+});
+
 document.querySelectorAll('.back-home-btn').forEach((btn) => {
   btn.addEventListener('click', showHomeView);
 });
